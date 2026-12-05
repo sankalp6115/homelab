@@ -63,3 +63,5 @@ apps/paper_boy/frontend/assets/overlay/*
 docker/data
 docker/docker
 legacy
+
+expt
