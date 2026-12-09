@@ -1,3 +1,17 @@
 #!/usr/bin/env bash
-cd ~/homelab/apps/keybinder/backend
-uv run main.py --port 3006
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/../.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "Error: $ENV_FILE not found" >&2
+  exit 1
+fi
+
+set -a
+source "$ENV_FILE"
+set +a
+
+cd "$SCRIPT_DIR/backend"
+uv run main.py --port "${KEYBINDER_PORT:?KEYBINDER_PORT is not set}"
