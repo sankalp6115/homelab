@@ -1,3 +1,17 @@
 #!/usr/bin/env bash
-cd ~/homelab/apps/idea_inbox/backend
-uv run main.py --port 3007
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ENV_FILE="$SCRIPT_DIR/../.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+  echo "Error: $ENV_FILE not found" >&2
+  exit 1
+fi
+
+set -a
+source "$ENV_FILE"
+set +a
+
+cd "$SCRIPT_DIR/backend"
+uv run main.py --port "${IDEA_INBOX_PORT:?IDEA_INBOX_PORT is not set}"
