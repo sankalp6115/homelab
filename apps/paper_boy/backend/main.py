@@ -9,10 +9,11 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from dotenv import load_dotenv, find_dotenv
 
-load_dotenv(find_dotenv())
+ENV_FILE = Path(__file__).parent.parent / ".env"
+load_dotenv(dotenv_path=ENV_FILE)
 
 try:
-    from apps.apps.gotify import Gotify
+    from gotify import Gotify
     GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
     GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
     gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN) if (GOTIFY_SERVER and GOTIFY_TOKEN) else None

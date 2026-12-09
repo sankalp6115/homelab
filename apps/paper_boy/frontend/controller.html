@@ -13,7 +13,6 @@
                 opacity: 0;
                 transform: translateY(10px);
             }
-
             to {
                 opacity: 1;
                 transform: translateY(0);
@@ -478,6 +477,53 @@
         .pill-btn.stop:hover i {
             color: #f09090;
         }
+
+        /* ── Temporary image upload ── */
+        .upload-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 16px;
+        }
+
+        .file-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            border: 1px dashed var(--border-hi);
+            background: var(--bg-raised);
+            color: var(--text-2);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 0.15s, color 0.15s;
+        }
+
+        .file-label:hover {
+            border-color: var(--accent);
+            color: var(--cream);
+        }
+
+        .file-label i {
+            color: var(--accent);
+            font-size: 15px;
+        }
+
+        .file-name {
+            font-size: 12px;
+            color: var(--text-3);
+            flex: 1;
+            min-width: 120px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
     </style>
 </head>
 
@@ -546,6 +592,24 @@
                     <input type="color" id="textcolor" name="textcolor" value="#ffffff"
                         style="width: 100%; height: 32px; border: none; background: transparent; cursor: pointer; padding: 0;">
                 </div>
+            </div>
+        </div>
+
+        <!-- Temporary Image -->
+        <div class="section">
+            <div class="section-header"><i class="ti ti-photo-up"></i>Temporary Image</div>
+            <div class="upload-row">
+                <label class="file-label" for="temp-image-input">
+                    <i class="ti ti-upload"></i>Choose image
+                </label>
+                <input type="file" id="temp-image-input" accept="image/*" hidden>
+                <span class="file-name" id="temp-image-name">No file selected</span>
+                <button class="pill-btn" id="temp-image-send" type="button">
+                    <i class="ti ti-send"></i>Show
+                </button>
+                <button class="pill-btn stop" id="temp-image-clear" type="button">
+                    <i class="ti ti-x"></i>Clear
+                </button>
             </div>
         </div>
 
@@ -739,6 +803,39 @@
             populatePills(assets.overlay, "overlay-container", "switch_overlay", "Stop overlay");
         })
         .catch(err => console.error("Failed to load assets from server:", err));
+
+    // Temporary image upload
+    const tempImageInput = document.getElementById('temp-image-input');
+    const tempImageName = document.getElementById('temp-image-name');
+    const tempImageSend = document.getElementById('temp-image-send');
+    const tempImageClear = document.getElementById('temp-image-clear');
+
+    tempImageInput.addEventListener('change', () => {
+        const file = tempImageInput.files[0];
+        tempImageName.textContent = file ? file.name : 'No file selected';
+    });
+
+    tempImageSend.addEventListener('click', () => {
+        const file = tempImageInput.files[0];
+        if (!file) {
+            tempImageName.textContent = 'Please choose an image first';
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+            ws.send(JSON.stringify({
+                type: "temp_image",
+                src: reader.result
+            }));
+            setNowPlaying(`Temp: ${file.name}`);
+        };
+        reader.readAsDataURL(file);
+    });
+
+    tempImageClear.addEventListener('click', () => {
+        ws.send(JSON.stringify({ type: "temp_image", clear: true }));
+        setNowPlaying('—');
+    });
 </script>
 
 </html>

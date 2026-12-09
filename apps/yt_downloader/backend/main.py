@@ -6,15 +6,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from dotenv import load_dotenv, find_dotenv
+from dotenv import load_dotenv
+from gotify import gotify
 
-load_dotenv(find_dotenv())
+load_dotenv()
 
 try:
-    from apps.apps.gotify import Gotify
+    from gotify import Gotify
     GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
     GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
     gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN) if (GOTIFY_SERVER and GOTIFY_TOKEN) else None
+    print("Gotify instance initialised")
 except Exception:
     gotify = None
 
