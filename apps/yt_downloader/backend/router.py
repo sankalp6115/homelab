@@ -3,28 +3,20 @@ import json
 import re
 import uuid
 import asyncio
-import logging
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import List, Optional, Dict, Any
 
 import yt_dlp
 from fastapi import APIRouter, Request, HTTPException
-from fastapi.responses import HTMLResponse, JSONResponse, FileResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
-
-logger = logging.getLogger("homelab.yt_downloader")
 
 router = APIRouter()
 
 BASE_DIR = Path(__file__).resolve().parent
 DOWNLOAD_FOLDER = BASE_DIR / 'downloads'
 DOWNLOAD_FOLDER.mkdir(exist_ok=True)
-
-# Templates
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 class DownloadQueueManager:
     def __init__(self, downloads_dir: Path, max_concurrent: int = 3):

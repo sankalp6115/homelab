@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 load_dotenv(find_dotenv())
 
 try:
-    from apps.apps.gotify import Gotify
+    from gotify import Gotify
     GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
     GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
     gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN) if (GOTIFY_SERVER and GOTIFY_TOKEN) else None

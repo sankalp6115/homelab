@@ -92,6 +92,19 @@
             top: -200%;
         }
 
+        img#temp_image {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            object-fit: cover;
+            z-index: 0;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-in-out;
+        }
+
         span.bead {
             height: 10px;
             width: 10px;
@@ -131,6 +144,7 @@
     <div id="overlay"><img src="" id="overlay_img" alt="overlay"></div>
     <video id="video" playsinline muted autoplay loop></video>
     <img id="image" alt="Background image">
+    <img id="temp_image" alt="Temporary image">
     <audio id="audio" playinline autoplay loop></audio>
     <div class="players">
         <span class="bead"></span>
@@ -196,6 +210,7 @@
     setInterval(fetchWeather, 2 * 60 * 60 * 1000);
     const video = document.getElementById("video");
     const image = document.getElementById("image");
+    const temp_image = document.getElementById("temp_image");
     const players = document.querySelector(".players");
     const overlay = document.getElementById("overlay")
     const overlay_img = document.getElementById("overlay_img");
@@ -248,6 +263,7 @@
             players.innerHTML = `<span class="bead"></span> ${data.players} Live`
         }
         if (data.type == "switch_video") {
+            temp_image.style.opacity = "0";
             localStorage.setItem('displayMedia', data.video);
             const ext = data.video.split('.').pop().toLowerCase();
             const isVideo = ['mp4', 'webm', 'ogg', 'mov'].includes(ext);
@@ -340,6 +356,17 @@
             if (data.color !== undefined) {
                 document.querySelector('.clock').style.color = data.color;
                 localStorage.setItem('displayColor', data.color);
+            }
+        }
+        if (data.type == "temp_image") {
+            if (data.clear || !data.src) {
+                temp_image.style.opacity = "0";
+            } else {
+                temp_image.onload = () => {
+                    temp_image.style.opacity = "1";
+                    temp_image.onload = null;
+                };
+                temp_image.src = data.src;
             }
         }
     }
