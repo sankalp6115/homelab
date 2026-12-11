@@ -1,6 +1,7 @@
 import os
 import argparse
 import asyncio
+import random
 import uvicorn
 import json
 from pathlib import Path
@@ -23,21 +24,64 @@ except Exception:
 app = FastAPI()
 
 connected_players = []
+connected_controllers = []
+
+state = {
+    "hud_hidden": False,
+    "clock_format": "24",
+    "banner_text": "",
+    "slideshow": {"enabled": False, "interval_minutes": 5.0},
+    "current_media": None,
+}
+
+slideshow_task: asyncio.Task | None = None
+
+
+async def broadcast_to(clients: list[WebSocket], payload: dict):
+    message = json.dumps(payload)
+    for client in list(clients):
+        try:
+            await client.send_text(message)
+        except Exception:
+            if client in clients:
+                clients.remove(client)
+
+
+async def run_slideshow():
+    while state["slideshow"]["enabled"]:
+        assets = get_assets()
+        pool = assets["video"] + assets["image"]
+        if pool:
+            candidates = [m for m in pool if m != state["current_media"]] or pool
+            chosen = random.choice(candidates)
+            state["current_media"] = chosen
+            await broadcast_to(connected_players, {"type": "switch_video", "video": chosen})
+            await broadcast_to(connected_controllers, {"type": "now_playing", "name": chosen})
+        interval_sec = max(5.0, float(state["slideshow"]["interval_minutes"]) * 60.0)
+        await asyncio.sleep(interval_sec)
+
+
+def restart_slideshow():
+    global slideshow_task
+    if slideshow_task and not slideshow_task.done():
+        slideshow_task.cancel()
+        slideshow_task = None
+    if state["slideshow"]["enabled"]:
+        slideshow_task = asyncio.create_task(run_slideshow())
+
 
 async def broadcast_player_count():
-    data = json.dumps({
+    await broadcast_to(connected_players, {
         "type": "stats",
         "players": len(connected_players)
     })
-
-    for player in connected_players:
-        await player.send_text(data)
 
 @app.websocket("/ws/player")
 async def player_ws(websocket: WebSocket):
     await websocket.accept()
     connected_players.append(websocket)
     await broadcast_player_count()
+    await websocket.send_text(json.dumps({"type": "sync_state", **state}))
     
     try: 
         while True:
@@ -57,20 +101,49 @@ async def player_ws(websocket: WebSocket):
 @app.websocket("/ws/controller")
 async def controller_ws(websocket: WebSocket):
     await websocket.accept()
-    async for message in websocket.iter_text():
-        try:
-            data = json.loads(message)
-        except json.JSONDecodeError:
-            data = {
-                "type": "switch_video",
-                "video": message,
-            }
-
-        for player in connected_players:
+    connected_controllers.append(websocket)
+    await websocket.send_text(json.dumps({"type": "sync_state", **state}))
+    try:
+        async for message in websocket.iter_text():
             try:
-                await player.send_text(json.dumps(data))
-            except Exception:
-                pass
+                data = json.loads(message)
+            except json.JSONDecodeError:
+                data = {
+                    "type": "switch_video",
+                    "video": message,
+                }
+
+            msg_type = data.get("type")
+            if msg_type == "hud_visibility":
+                state["hud_hidden"] = bool(data.get("hidden", False))
+                await broadcast_to(connected_players, data)
+                await broadcast_to(connected_controllers, {"type": "sync_state", **state})
+            elif msg_type == "clock_format":
+                state["clock_format"] = "12" if str(data.get("format")) == "12" else "24"
+                await broadcast_to(connected_players, data)
+                await broadcast_to(connected_controllers, {"type": "sync_state", **state})
+            elif msg_type == "text_banner":
+                state["banner_text"] = str(data.get("text", ""))
+                await broadcast_to(connected_players, data)
+                await broadcast_to(connected_controllers, {"type": "sync_state", **state})
+            elif msg_type == "slideshow":
+                state["slideshow"]["enabled"] = bool(data.get("enabled", False))
+                interval = data.get("interval_minutes", state["slideshow"]["interval_minutes"])
+                try:
+                    state["slideshow"]["interval_minutes"] = max(0.1, float(interval))
+                except (TypeError, ValueError):
+                    pass
+                restart_slideshow()
+                await broadcast_to(connected_controllers, {"type": "sync_state", **state})
+            else:
+                if msg_type == "switch_video":
+                    state["current_media"] = data.get("video")
+                await broadcast_to(connected_players, data)
+    except Exception:
+        pass
+    finally:
+        if websocket in connected_controllers:
+            connected_controllers.remove(websocket)
 
 DIR_PATH = Path(__file__).resolve().parent.parent / "assets"
 

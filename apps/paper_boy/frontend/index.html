@@ -131,6 +131,31 @@
             border: 4px;
             z-index: 99999;
         }
+
+        #text_banner {
+            position: fixed;
+            top: 10%;
+            right: 5%;
+            max-width: 25vw;
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 1.5rem;
+            font-weight: 500;
+            line-height: 1.35;
+            text-align: right;
+            word-wrap: break-word;
+            z-index: 10;
+            pointer-events: none;
+            padding: 10px;
+            display: none;
+        }
+
+        body.hud-hidden .clock,
+        body.hud-hidden #text_banner,
+        body.hud-hidden .players {
+            opacity: 0 !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
     </style>
 </head>
 
@@ -141,6 +166,7 @@
         <div class="date"></div>
         <div class="weather"></div>
     </div>
+    <div id="text_banner"></div>
     <div id="overlay"><img src="" id="overlay_img" alt="overlay"></div>
     <video id="video" playsinline muted autoplay loop></video>
     <img id="image" alt="Background image">
@@ -159,6 +185,7 @@
     const day_box = document.querySelector(".day")
     const date_box = document.querySelector(".date")
     const Days = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"]
+    let clockFormat = localStorage.getItem('displayClockFormat') || '24';
 
     function clockSet() {
         let now = new Date;
@@ -172,11 +199,18 @@
         const seconds = now.getSeconds();
 
         const pad = (num) => String(num).padStart(2, '0');
-        time_box.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+        if (clockFormat === '12') {
+            const period = hours >= 12 ? 'PM' : 'AM';
+            const h12 = hours % 12 || 12;
+            time_box.textContent = `${pad(h12)}:${pad(minutes)}:${pad(seconds)} ${period}`;
+        } else {
+            time_box.textContent = `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+        }
         date_box.textContent = `${year}-${pad(month + 1)}-${pad(date)}`
         day_box.textContent = `${Days[day]}`
     }
 
+    clockSet();
     setInterval(clockSet, 1000)
 
     // Weather System
@@ -211,6 +245,7 @@
     const video = document.getElementById("video");
     const image = document.getElementById("image");
     const temp_image = document.getElementById("temp_image");
+    const text_banner = document.getElementById("text_banner");
     const players = document.querySelector(".players");
     const overlay = document.getElementById("overlay")
     const overlay_img = document.getElementById("overlay_img");
@@ -240,11 +275,22 @@
         }
     }, 15000);
 
+    function applyHudColor(color) {
+        document.querySelector('.clock').style.color = color;
+        text_banner.style.color = color;
+    }
+
+    function applyBannerText(text) {
+        const clean = (text || "").trim();
+        text_banner.textContent = clean;
+        text_banner.style.display = clean ? "block" : "none";
+    }
+
     // Initialize from LocalStorage
     window.addEventListener('DOMContentLoaded', () => {
         const savedColor = localStorage.getItem('displayColor');
         if (savedColor) {
-            document.querySelector('.clock').style.color = savedColor;
+            applyHudColor(savedColor);
         }
         const savedMedia = localStorage.getItem('displayMedia');
         if (savedMedia) {
@@ -354,9 +400,31 @@
                 audio.volume = data.volume / 100;
             }
             if (data.color !== undefined) {
-                document.querySelector('.clock').style.color = data.color;
+                applyHudColor(data.color);
                 localStorage.setItem('displayColor', data.color);
             }
+        }
+        if (data.type == "sync_state") {
+            document.body.classList.toggle("hud-hidden", Boolean(data.hud_hidden));
+            if (data.clock_format) {
+                clockFormat = data.clock_format === "12" ? "12" : "24";
+                localStorage.setItem('displayClockFormat', clockFormat);
+                clockSet();
+            }
+            if (data.banner_text !== undefined) {
+                applyBannerText(data.banner_text);
+            }
+        }
+        if (data.type == "hud_visibility") {
+            document.body.classList.toggle("hud-hidden", Boolean(data.hidden));
+        }
+        if (data.type == "clock_format") {
+            clockFormat = data.format === "12" ? "12" : "24";
+            localStorage.setItem('displayClockFormat', clockFormat);
+            clockSet();
+        }
+        if (data.type == "text_banner") {
+            applyBannerText(data.text);
         }
         if (data.type == "temp_image") {
             if (data.clear || !data.src) {
