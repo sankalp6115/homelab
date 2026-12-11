@@ -17,6 +17,10 @@ certs
 venv
 dist
 
+#media
+*.mp4
+
+
 # yt-downloader
 downloads/*
 !downloads/.gitkeep

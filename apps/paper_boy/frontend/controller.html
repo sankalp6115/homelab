@@ -524,6 +524,99 @@
             text-overflow: ellipsis;
             white-space: nowrap;
         }
+
+        .panel-divider {
+            height: 1px;
+            background: var(--border);
+            margin: 1.25rem 0;
+        }
+
+        .quick-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 20px;
+        }
+
+        .control-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-group-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-2);
+        }
+
+        .seg-group {
+            display: inline-flex;
+            background: var(--bg-raised);
+            border: 1px solid var(--border-md);
+            border-radius: 20px;
+            padding: 2px;
+        }
+
+        .seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-2);
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 18px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .seg-btn.active {
+            background: var(--accent);
+            color: #1a1510;
+            font-weight: 600;
+        }
+
+        .pill-btn.active {
+            background: var(--accent-lo);
+            border-color: var(--accent);
+            color: var(--cream);
+        }
+
+        .pill-btn.active i {
+            color: var(--accent);
+        }
+
+        .num-input {
+            width: 62px;
+            padding: 6px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border-md);
+            background: var(--bg-raised);
+            color: var(--text-1);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            text-align: center;
+            outline: none;
+        }
+
+        .num-input:focus,
+        .text-input:focus {
+            border-color: var(--accent);
+        }
+
+        .text-input {
+            flex: 1;
+            min-width: 180px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border-md);
+            background: var(--bg-raised);
+            color: var(--text-1);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px;
+            outline: none;
+        }
     </style>
 </head>
 
@@ -593,6 +686,42 @@
                         style="width: 100%; height: 32px; border: none; background: transparent; cursor: pointer; padding: 0;">
                 </div>
             </div>
+            <div class="panel-divider"></div>
+            <div class="quick-controls">
+                <button class="pill-btn" id="hud-toggle-btn" type="button">
+                    <i class="ti ti-eye-off"></i>Hide HUD
+                </button>
+                <div class="control-group">
+                    <span class="control-group-label"><i class="ti ti-clock"></i> Clock</span>
+                    <div class="seg-group">
+                        <button class="seg-btn" id="clock-12-btn" type="button">12h</button>
+                        <button class="seg-btn active" id="clock-24-btn" type="button">24h</button>
+                    </div>
+                </div>
+                <div class="control-group">
+                    <span class="control-group-label"><i class="ti ti-arrows-shuffle"></i> Slideshow</span>
+                    <div class="seg-group">
+                        <button class="seg-btn" id="slideshow-on-btn" type="button">On</button>
+                        <button class="seg-btn active" id="slideshow-off-btn" type="button">Off</button>
+                    </div>
+                    <input class="num-input" id="slideshow-interval" type="number" min="1" max="1440" step="1" value="5" aria-label="Slideshow interval in minutes">
+                    <span class="control-group-label">min</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Text Banner -->
+        <div class="section">
+            <div class="section-header"><i class="ti ti-message"></i>Text Banner</div>
+            <div class="upload-row">
+                <input class="text-input" id="banner-text-input" type="text" placeholder="Top-right banner text...">
+                <button class="pill-btn" id="banner-send-btn" type="button">
+                    <i class="ti ti-send"></i>Show
+                </button>
+                <button class="pill-btn stop" id="banner-clear-btn" type="button">
+                    <i class="ti ti-x"></i>Clear
+                </button>
+            </div>
         </div>
 
         <!-- Temporary Image -->
@@ -600,7 +729,7 @@
             <div class="section-header"><i class="ti ti-photo-up"></i>Temporary Image</div>
             <div class="upload-row">
                 <label class="file-label" for="temp-image-input">
-                    <i class="ti ti-upload"></i>Choose image
+                    <i class="ti ti-upload"></i>Choose or paste image (Cmd+V)
                 </label>
                 <input type="file" id="temp-image-input" accept="image/*" hidden>
                 <span class="file-name" id="temp-image-name">No file selected</span>
@@ -804,11 +933,23 @@
         })
         .catch(err => console.error("Failed to load assets from server:", err));
 
-    // Temporary image upload
+    // Temporary image upload + clipboard paste
     const tempImageInput = document.getElementById('temp-image-input');
     const tempImageName = document.getElementById('temp-image-name');
     const tempImageSend = document.getElementById('temp-image-send');
     const tempImageClear = document.getElementById('temp-image-clear');
+
+    function sendTempImageFile(file, label) {
+        const reader = new FileReader();
+        reader.onload = () => {
+            ws.send(JSON.stringify({
+                type: "temp_image",
+                src: reader.result
+            }));
+            setNowPlaying(`Temp: ${label}`);
+        };
+        reader.readAsDataURL(file);
+    }
 
     tempImageInput.addEventListener('change', () => {
         const file = tempImageInput.files[0];
@@ -818,23 +959,132 @@
     tempImageSend.addEventListener('click', () => {
         const file = tempImageInput.files[0];
         if (!file) {
-            tempImageName.textContent = 'Please choose an image first';
+            tempImageName.textContent = 'Please choose or paste an image first';
             return;
         }
-        const reader = new FileReader();
-        reader.onload = () => {
-            ws.send(JSON.stringify({
-                type: "temp_image",
-                src: reader.result
-            }));
-            setNowPlaying(`Temp: ${file.name}`);
-        };
-        reader.readAsDataURL(file);
+        sendTempImageFile(file, file.name);
     });
 
     tempImageClear.addEventListener('click', () => {
         ws.send(JSON.stringify({ type: "temp_image", clear: true }));
         setNowPlaying('—');
+    });
+
+    document.addEventListener('paste', (event) => {
+        const items = event.clipboardData?.items;
+        if (!items) return;
+        for (const item of items) {
+            if (item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+                if (file) {
+                    event.preventDefault();
+                    tempImageName.textContent = 'Pasted image';
+                    sendTempImageFile(file, 'Pasted image');
+                    break;
+                }
+            }
+        }
+    });
+
+    // HUD visibility, clock format, slideshow, and text banner
+    const hudToggleBtn = document.getElementById('hud-toggle-btn');
+    const clock12Btn = document.getElementById('clock-12-btn');
+    const clock24Btn = document.getElementById('clock-24-btn');
+    const slideshowOnBtn = document.getElementById('slideshow-on-btn');
+    const slideshowOffBtn = document.getElementById('slideshow-off-btn');
+    const slideshowInterval = document.getElementById('slideshow-interval');
+    const bannerTextInput = document.getElementById('banner-text-input');
+    const bannerSendBtn = document.getElementById('banner-send-btn');
+    const bannerClearBtn = document.getElementById('banner-clear-btn');
+
+    let hudHidden = false;
+    let slideshowEnabled = false;
+
+    function renderHudToggle() {
+        hudToggleBtn.classList.toggle('active', hudHidden);
+        hudToggleBtn.innerHTML = hudHidden
+            ? '<i class="ti ti-eye"></i>Show HUD'
+            : '<i class="ti ti-eye-off"></i>Hide HUD';
+    }
+
+    function renderClockFormat(fmt) {
+        clock12Btn.classList.toggle('active', fmt === '12');
+        clock24Btn.classList.toggle('active', fmt !== '12');
+    }
+
+    function renderSlideshow(enabled) {
+        slideshowEnabled = Boolean(enabled);
+        slideshowOnBtn.classList.toggle('active', slideshowEnabled);
+        slideshowOffBtn.classList.toggle('active', !slideshowEnabled);
+    }
+
+    function sendSlideshowState(enabled) {
+        const mins = Math.max(1, Number(slideshowInterval.value) || 5);
+        slideshowInterval.value = mins;
+        renderSlideshow(enabled);
+        ws.send(JSON.stringify({
+            type: "slideshow",
+            enabled: slideshowEnabled,
+            interval_minutes: mins
+        }));
+    }
+
+    hudToggleBtn.addEventListener('click', () => {
+        hudHidden = !hudHidden;
+        renderHudToggle();
+        ws.send(JSON.stringify({ type: "hud_visibility", hidden: hudHidden }));
+    });
+
+    clock12Btn.addEventListener('click', () => {
+        renderClockFormat('12');
+        ws.send(JSON.stringify({ type: "clock_format", format: "12" }));
+    });
+
+    clock24Btn.addEventListener('click', () => {
+        renderClockFormat('24');
+        ws.send(JSON.stringify({ type: "clock_format", format: "24" }));
+    });
+
+    slideshowOnBtn.addEventListener('click', () => sendSlideshowState(true));
+    slideshowOffBtn.addEventListener('click', () => sendSlideshowState(false));
+    slideshowInterval.addEventListener('change', () => {
+        if (slideshowEnabled) sendSlideshowState(true);
+    });
+
+    function sendBannerText(text) {
+        ws.send(JSON.stringify({ type: "text_banner", text }));
+    }
+
+    bannerSendBtn.addEventListener('click', () => sendBannerText(bannerTextInput.value));
+    bannerTextInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendBannerText(bannerTextInput.value);
+    });
+    bannerClearBtn.addEventListener('click', () => {
+        bannerTextInput.value = '';
+        sendBannerText('');
+    });
+
+    ws.addEventListener('message', (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'sync_state') {
+            hudHidden = Boolean(data.hud_hidden);
+            renderHudToggle();
+            renderClockFormat(data.clock_format || '24');
+            if (data.slideshow) {
+                if (data.slideshow.interval_minutes) {
+                    slideshowInterval.value = data.slideshow.interval_minutes;
+                }
+                renderSlideshow(data.slideshow.enabled);
+            }
+            if (data.banner_text !== undefined) {
+                bannerTextInput.value = data.banner_text;
+            }
+            if (data.current_media) {
+                setNowPlaying(data.current_media);
+            }
+        } else if (data.type === 'now_playing') {
+            setNowPlaying(data.name);
+        }
     });
 </script>
 
