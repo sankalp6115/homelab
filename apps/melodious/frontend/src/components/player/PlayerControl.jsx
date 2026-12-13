@@ -1,8 +1,25 @@
 import React, { use, useState, useEffect, useRef } from 'react';
 import { PlayerContext, PlayerProgressContext } from '../../contexts/PlayerContext';
+import { ListMusic } from 'lucide-react';
 import VoiceControl from '../shared/VoiceControl';
 import Visualizer from '../shared/Visualizer';
 import VolumeControl from '../shared/VolumeControl';
+
+const transportPaths = {
+  shuffle: 'M3 6h3c4 0 5 12 10 12h5m-3-3 3 3-3 3M3 18h3c4 0 5-12 10-12h5m-3-3 3 3-3 3',
+  previous: 'M3 5v14m17-14.5a1.5 1.5 0 0 0-2.3-1.3L7 10.7a1.6 1.6 0 0 0 0 2.6l10.7 7.5a1.5 1.5 0 0 0 2.3-1.3Z',
+  play: 'M4.6 4.5a1.5 1.5 0 0 1 2.3-1.3l11.7 7.5a1.5 1.5 0 0 1 0 2.6L6.9 20.8a1.5 1.5 0 0 1-2.3-1.3Z',
+  pause: 'M4 4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1Zm10 0a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1Z',
+  next: 'M21 5v14M4 4.5a1.5 1.5 0 0 1 2.3-1.3L17 10.7a1.6 1.6 0 0 1 0 2.6L6.3 20.8A1.5 1.5 0 0 1 4 19.5Z',
+  repeat: 'M10 5H9a7 7 0 0 0 0 14h1M8 3l2 2-2 2m6 12h1a7 7 0 0 0 0-14h-1m2 12-2 2 2 2',
+};
+
+const TransportIcon = ({ name, className = '', ...props }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round"
+    className={`transport-glyph ${className}`} aria-hidden="true" {...props}>
+    <path d={transportPaths[name]} />
+  </svg>
+);
 
 const PlayerControl = () => {
   const {
@@ -72,39 +89,32 @@ const PlayerControl = () => {
         <div className="controls_and_progress">
           <div className="controls">
             <VoiceControl />
-            <button type="button"
-              className={`control_button ${isLooped ? "activeShuffle" : "inactiveShuffle"}`}
-              onClick={() => setIsLooped(!isLooped)}
-              id="repeatBtn"
-            />
-            <button type="button" className="control_button" id="prevBtn" onClick={prevSong}>
-              <img src="/assets/images/ui/previous.png" alt="back" />
+            <button type="button" className="control_button" id="shuffleBtn"
+              onClick={() => setIsShuffled(!isShuffled)} aria-label="Shuffle" aria-pressed={isShuffled} title="Shuffle">
+              <TransportIcon name="shuffle" className="control-toggle-glyph" />
             </button>
-            <button type="button" className="control_button" id="playPauseBtn" onClick={togglePlayPause}>
-              <img
-                src={isPlaying ? "/assets/images/ui/pause.png" : "/assets/images/ui/play.png"}
-                id="play-pause-image"
-                alt="start-stop"
-              />
+            <button type="button" className="control_button" id="prevBtn" onClick={prevSong}
+              aria-label="Previous track" title="Previous track">
+              <TransportIcon name="previous" />
             </button>
-            <button type="button" className="control_button" id="nextBtn" onClick={nextSong}>
-              <img src="/assets/images/ui/next.png" alt="next" />
+            <button type="button" className="control_button control-button-primary" id="playPauseBtn" onClick={togglePlayPause}
+              aria-label={isPlaying ? "Pause" : "Play"} title={isPlaying ? "Pause" : "Play"}>
+              <span className="control-glyphs" aria-hidden="true">
+                <TransportIcon name="play" data-visible={!isPlaying} />
+                <TransportIcon name="pause" data-visible={isPlaying} />
+              </span>
             </button>
-            <button type="button"
-              className={`control_button shuffleBtn ${isShuffled ? "active-shuffle" : ""}`}
-              id="shuffleBtn"
-              onClick={() => setIsShuffled(!isShuffled)}
-            >
-              <img src="/assets/images/ui/shuffle-enabled.png" alt="shuffle" />
+            <button type="button" className="control_button" id="nextBtn" onClick={nextSong}
+              aria-label="Next track" title="Next track">
+              <TransportIcon name="next" />
             </button>
-
-            <button type="button" className="lyrics-open" onClick={() => setLyricsOpen(!lyricsOpen)}>
-              <img
-                src="/assets/images/ui/menu_open.png"
-                alt="lyrics"
-                className="lyric-open-img"
-                style={{ transform: lyricsOpen ? "rotate(0deg)" : "rotate(90deg)", filter: lyricsOpen ? 'none' : 'grayscale(100%)' }}
-              />
+            <button type="button" className="control_button" id="repeatBtn"
+              onClick={() => setIsLooped(!isLooped)} aria-label="Repeat track" aria-pressed={isLooped} title="Repeat track">
+              <TransportIcon name="repeat" className="control-toggle-glyph" />
+            </button>
+            <button type="button" className="control_button" onClick={() => setLyricsOpen(!lyricsOpen)}
+              aria-label="Lyrics" aria-expanded={lyricsOpen} title="Lyrics">
+              <ListMusic className="control-toggle-glyph" aria-hidden="true" />
             </button>
           </div>
 
@@ -133,8 +143,10 @@ const PlayerControl = () => {
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === "ArrowRight") {
+                e.preventDefault();
                 seek(Math.min(duration, currentTime + 5));
               } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
                 seek(Math.max(0, currentTime - 5));
               }
             }}
@@ -146,13 +158,7 @@ const PlayerControl = () => {
           >
             <span id="elapsed_time" className="elapsed_time time">{formatTime(currentTime)}</span>
             <div className="progress-bar" id="progress-bar" style={{ width: `${currentPct}%` }}></div>
-            <img
-              src="/assets/images/icons/progress-indicator.gif"
-              alt="Indicator"
-              className="progress-indicator"
-              id="progress-indicator"
-              style={{ left: `${currentPct}%` }}
-            />
+            <span aria-hidden="true" className="progress-indicator" style={{ left: `${currentPct}%` }} />
             <span id="total_time" className="total_time time">{formatTime(duration)}</span>
           </div>
         </div>
@@ -165,7 +171,6 @@ const PlayerControl = () => {
         </div>
 
         <div className="active-lyric-line">{activeLyric?.text || ""}</div>
-        <div className="lyric-open-tooltip">Open Lyrics</div>
       </div>
 
       {lyricsOpen && (
