@@ -7,6 +7,12 @@ resolution-markers = [
     "platform_python_implementation == 'PyPy'",
 ]
 
+[manifest]
+members = [
+    "gotify",
+    "homelab",
+]
+
 [[package]]
 name = "annotated-doc"
 version = "0.0.5"
@@ -353,19 +359,28 @@ wheels = [
 [[package]]
 name = "gotify"
 version = "0.1.1"
-source = { path = "packages/gotify/dist/gotify-0.1.1-py3-none-any.whl" }
+source = { editable = "packages/gotify" }
 dependencies = [
     { name = "httpx" },
     { name = "python-dotenv" },
 ]
-wheels = [
-    { filename = "gotify-0.1.1-py3-none-any.whl", hash = "sha256:c73bca6a496372afbcc5f6ab863fe145ffde31a184dc4a5c21325d8c010b127a" },
+
+[package.dev-dependencies]
+dev = [
+    { name = "build" },
+    { name = "twine" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "httpx" },
     { name = "python-dotenv" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "build", specifier = ">=1.4.4" },
+    { name = "twine", specifier = ">=6.2.0" },
 ]
 
 [[package]]
@@ -407,7 +422,7 @@ dev = [
 requires-dist = [
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "fastapi", specifier = ">=0.142.2" },
-    { name = "gotify", path = "packages/gotify/dist/gotify-0.1.1-py3-none-any.whl" },
+    { name = "gotify", editable = "packages/gotify" },
     { name = "mutagen", specifier = ">=1.48.1" },
     { name = "pydantic", specifier = ">=2.13.5" },
     { name = "python-multipart", specifier = ">=0.0.9" },
