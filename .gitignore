@@ -2,11 +2,9 @@
 .venv
 __pycache__
 .DS_Store
-directorymap
-gatus
 Not_Push
-
-# all
+*.egg-info
+build
 __pycache__
 node_modules
 .vscode

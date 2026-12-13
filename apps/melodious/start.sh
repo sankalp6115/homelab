@@ -14,4 +14,4 @@ source "$ENV_FILE"
 set +a
 
 cd "$SCRIPT_DIR/backend"
-uv run main.py --port "${MELODIOUS_PORT:?MELODIOUS_PORT is not set}"
+uv run --locked --project "$SCRIPT_DIR/../.." main.py --port "${MELODIOUS_PORT:?MELODIOUS_PORT is not set}"

@@ -84,13 +84,13 @@ case "$confirm" in
 esac
 
 # Run library sync
-RUNNER="python3"
+RUNNER=(python3)
 if command -v uv >/dev/null 2>&1; then
-    RUNNER="uv run"
+    RUNNER=(uv run --locked --project "$HOMELAB_DIR")
 fi
 
 if [[ -f "$SYNC_SCRIPT" ]]; then
-    if ! $RUNNER "$SYNC_SCRIPT"; then
+    if ! "${RUNNER[@]}" "$SYNC_SCRIPT"; then
         echo "ERROR: Library sync failed." >&2
         exit 1
     fi
