@@ -6,12 +6,9 @@ const EasterEggs = () => {
   const [cheatMode, setCheatMode] = useState(false);
   const sequenceRef = useRef([]);
   const konami = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
-  const rainAudio = useRef(new Audio("/assets/sounds/rain.wav"));
+  const rainAudio = useRef(null);
 
   useEffect(() => {
-    rainAudio.current.loop = true;
-    rainAudio.current.volume = 0.2;
-
     let input = "";
     const handleKeydown = (e) => {
       // Konami detection
@@ -35,12 +32,24 @@ const EasterEggs = () => {
   }, [setIsOnekoEnabled]);
 
   useEffect(() => {
-    if (cheatMode) {
-      rainAudio.current.play().catch(e => console.log("Rain sound blocked:", e));
-    } else {
-      rainAudio.current.pause();
-      rainAudio.current.currentTime = 0;
+    if (!cheatMode) return;
+
+    if (!rainAudio.current) {
+      const audio = new Audio("/assets/sounds/rain.wav");
+      audio.loop = true;
+      audio.volume = 0.2;
+      rainAudio.current = audio;
     }
+
+    const audio = rainAudio.current;
+    audio.play().catch(error => {
+      if (error.name !== "AbortError") console.log("Rain sound blocked:", error);
+    });
+
+    return () => {
+      audio.pause();
+      audio.currentTime = 0;
+    };
   }, [cheatMode]);
 
   return (
