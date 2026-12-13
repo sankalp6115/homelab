@@ -73,55 +73,21 @@ A sleek, transparent control bar that sits at the bottom, featuring dynamic albu
 
 ## Getting Started
 
-### 1. Prerequisites
-
-- Python 3.10+
-- Node.js & npm
-
-### 2. Installation
+Run these commands from the Homelab repo root. Melodious uses the root Python environment (Python 3.12+ and uv) and Node.js/npm for the frontend.
 
 ```bash
-# Clone the repository
-git clone https://github.com/sankalp6115/melodious.git
-cd melodious
+# Install the locked backend dependencies
+uv sync --locked
 
-# Install Frontend dependencies
-cd frontend
-npm install
+# Build the frontend served by the backend
+npm --prefix apps/melodious/frontend ci
+npm --prefix apps/melodious/frontend run build
 
-# Install Backend dependencies
-cd ../backend
-pip install -r requirements.txt
+# Start the app (MELODIOUS_PORT must be set in apps/.env)
+bash apps/melodious/start.sh
 ```
 
-### 3. Synchronize Your Library
-
-Place your MP3 files in the `music/` directory (created automatically in the root).
-
-```bash
-cd backend
-python tools/library_sync.py --reset
-```
-
-_This script will scan your files, extract metadata, generate album arts, and populate the SQLite database._
-
-### 4. Run the Application
-
-**Start the Backend:**
-
-```bash
-cd backend
-uvicorn server:app --host 0.0.0.0 --port 8000
-```
-
-**Start the Frontend:**
-
-```bash
-cd frontend
-npm run dev
-```
-
-Open your browser at `http://localhost:5173`.
+Open the app on the configured port. After the first launch creates the database, put your audio in `apps/melodious/assets/songs` and scan it from the repo root with `uv run --locked python apps/melodious/backend/tools/library_sync.py`. The root lockfile pins a local Gotify wheel; make sure it is present at the path listed in the root configuration before running uv.
 
 ---
 

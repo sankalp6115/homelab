@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { createContext, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import Fuse from 'fuse.js';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl, getStoredApiBase, setApiBase as setGlobalApiBase } from '../utils/api';
@@ -437,13 +437,16 @@ export const PlayerProvider = ({ children }) => {
   }, []);
 
   // Sync to audio element
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100 * 0.7;
-      audioRef.current.playbackRate = playbackRate;
-      audioRef.current.loop = isLooped;
-    }
-  }, [volume, playbackRate, isLooped]);
+  const hasAudio = songs.length > 0;
+
+  // The audio element mounts after the library loads. Apply saved settings
+  // at that commit, before any playback effects run.
+  useLayoutEffect(() => {
+    if (!hasAudio || !audioRef.current) return;
+    audioRef.current.volume = volume / 100 * 0.7;
+    audioRef.current.playbackRate = playbackRate;
+    audioRef.current.loop = isLooped;
+  }, [hasAudio, volume, playbackRate, isLooped]);
 
   // Ensure play is reliably called on song switches so WebAudio context can resume naturally
   useEffect(() => {
@@ -510,7 +513,7 @@ export const PlayerProvider = ({ children }) => {
       <AppWallpaper key={wallpaper} source={wallpaper || DEFAULT_WALLPAPER} />
       <PlayerProgressContext.Provider value={playerProgressContextValue}>
         {children}
-        {songs.length > 0 && (
+        {hasAudio && (
           <audio
             ref={audioRef}
             src={activeQueue[currentSongIndex]?.file || songs[currentSongIndex]?.file}

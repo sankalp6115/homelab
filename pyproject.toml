@@ -8,16 +8,18 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "directorymap>=0.3.2",
     "dotenv>=0.9.9",
     "fastapi>=0.142.2",
     "pydantic>=2.13.5",
-    "python-multipart>=0.0.32",
     "qrcode>=8.2",
     "requests>=2.34.2",
     "telethon>=1.45.0",
     "uvicorn>=0.53.0",
     "websockets>=17.4",
+    "mutagen>=1.48.1",
+    "python-multipart>=0.0.9",
+    "sqlalchemy>=2.1.4",
+    "gotify",
 ]
 
 [project.scripts]
@@ -27,8 +29,12 @@ homelab = "homelab:main"
 requires = ["uv_build>=0.12.15,<0.13.0"]
 build-backend = "uv_build"
 
-[tool.uv.workspace]
-members = [
-    "apps/apps/melodious/backend",
-    "apps/apps/gotify",
+[tool.uv.sources]
+gotify = { path = "packages/gotify/dist/gotify-0.1.1-py3-none-any.whl" }
+
+[dependency-groups]
+dev = [
+    "build>=1.6.1",
+    "directorymap>=0.3.2",
+    "twine>=7.0.0",
 ]
