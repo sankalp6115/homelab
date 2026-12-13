@@ -1,4 +1,5 @@
 import React, { useState, use, useEffect, useCallback } from 'react';
+import { Mic, MicOff } from 'lucide-react';
 import { PlayerContext } from '../../contexts/PlayerContext';
 
 const VoiceControl = () => {
@@ -69,12 +70,13 @@ const VoiceControl = () => {
   };
 
   return (
-    <div className={`voiceRecog ${isListening ? 'listening' : ''}`} style={{ borderRadius: 0 }}>
-      <button type="button" id="voiceBtn" onClick={toggleListening}>
-        <img
-          src={isListening ? "/assets/images/ui/mic-on.png" : "/assets/images/ui/mic-off.png"}
-          alt="Voice Control"
-        />
+    <div className="voiceRecog">
+      <button type="button" className="control_button" id="voiceBtn" onClick={toggleListening}
+        aria-label="Voice control" aria-pressed={isListening} title="Voice control">
+        <span className="control-glyphs" aria-hidden="true">
+          <MicOff data-visible={!isListening} />
+          <Mic data-visible={isListening} />
+        </span>
       </button>
     </div>
   );
