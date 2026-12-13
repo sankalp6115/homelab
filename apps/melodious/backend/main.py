@@ -62,16 +62,16 @@ def health():
 # ---------------- Static & Frontend SPA ----------------
 @app.get("/{full_path:path}")
 async def serve_frontend(full_path: str):
+    asset_name = full_path.removeprefix("assets/")
+    cover_headers = {"Cache-Control": "private, max-age=3600"} if asset_name.startswith("album-arts/") else None
+
     path = FRONTEND_DIRECTORY / full_path
     if path.is_file():
-        return FileResponse(path)
+        return FileResponse(path, headers=cover_headers)
 
-    if full_path.startswith("assets/"):
-        asset_path = get_assets_dir() / full_path[len("assets/"):]
-        if asset_path.is_file():
-            return FileResponse(asset_path)
-    elif (get_assets_dir() / full_path).is_file():
-        return FileResponse(get_assets_dir() / full_path)
+    asset_path = get_assets_dir() / asset_name
+    if asset_path.is_file():
+        return FileResponse(asset_path, headers=cover_headers)
 
 
     index_file = FRONTEND_DIRECTORY / "index.html"

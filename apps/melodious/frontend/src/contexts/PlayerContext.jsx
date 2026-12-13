@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { createContext, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import Fuse from 'fuse.js';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl, getStoredApiBase, setApiBase as setGlobalApiBase } from '../utils/api';
@@ -7,7 +7,6 @@ import { buildApiUrl, getStoredApiBase, setApiBase as setGlobalApiBase } from '.
 export const PlayerContext = createContext();
 export const PlayerProgressContext = createContext();
 
-const DEFAULT_MEDIA_ART = '/icons/icon512.png';
 const DEFAULT_WALLPAPER = '/assets/images/backgrounds/BG2.jpg';
 
 const AppWallpaper = ({ source }) => {
@@ -283,38 +282,6 @@ export const PlayerProvider = ({ children }) => {
 
   const currentSong = activeQueue.length > 0 ? activeQueue[currentSongIndex] : songs[currentSongIndex];
 
-  useEffect(() => {
-    const session = navigator.mediaSession;
-    if (!session || typeof MediaMetadata !== 'function') return;
-
-    if (!currentSong) {
-      session.metadata = null;
-      return;
-    }
-
-    const { title, artists, album, albumArt } = currentSong;
-    const artist = Array.isArray(artists) ? artists.filter(Boolean).join(', ') : artists;
-    const fallback = new URL(DEFAULT_MEDIA_ART, window.location.href).href;
-    let artworkSrc = fallback;
-    if (albumArt && albumArt !== '/assets/album-arts/song-icon5.png') {
-      try {
-        artworkSrc = new URL(albumArt, window.location.href).href;
-      } catch {
-        // Use the bundled icon if the cover URL is malformed.
-      }
-    }
-    session.metadata = new MediaMetadata({
-      title: title || 'Unknown Title',
-      artist: artist || 'Unknown Artist',
-      album: album || '',
-      artwork: [{ src: artworkSrc }],
-    });
-
-    return () => {
-      session.metadata = null;
-    };
-  }, [currentSong]);
-
   const addToRecents = useCallback((songId) => {
     setRecentSongIds(prev => {
       const filtered = prev.filter(id => String(id) !== String(songId));
@@ -470,13 +437,16 @@ export const PlayerProvider = ({ children }) => {
   }, []);
 
   // Sync to audio element
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.volume = volume / 100 * 0.7;
-      audioRef.current.playbackRate = playbackRate;
-      audioRef.current.loop = isLooped;
-    }
-  }, [volume, playbackRate, isLooped]);
+  const hasAudio = songs.length > 0;
+
+  // The audio element mounts after the library loads. Apply saved settings
+  // at that commit, before any playback effects run.
+  useLayoutEffect(() => {
+    if (!hasAudio || !audioRef.current) return;
+    audioRef.current.volume = volume / 100 * 0.7;
+    audioRef.current.playbackRate = playbackRate;
+    audioRef.current.loop = isLooped;
+  }, [hasAudio, volume, playbackRate, isLooped]);
 
   // Ensure play is reliably called on song switches so WebAudio context can resume naturally
   useEffect(() => {
@@ -543,7 +513,7 @@ export const PlayerProvider = ({ children }) => {
       <AppWallpaper key={wallpaper} source={wallpaper || DEFAULT_WALLPAPER} />
       <PlayerProgressContext.Provider value={playerProgressContextValue}>
         {children}
-        {songs.length > 0 && (
+        {hasAudio && (
           <audio
             ref={audioRef}
             src={activeQueue[currentSongIndex]?.file || songs[currentSongIndex]?.file}
