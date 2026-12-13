@@ -13,7 +13,6 @@
   --gap: clamp(10px, 1.5vw, 20px);
   --control-button-accent: #a8e1d0;
   --login-accent: #ffffff;
-  --app-wallpaper: url(/assets/images/backgrounds/BG2.jpg);
 }
 
 /* ── Reset ──────────────────────────────────────────────────────── */
@@ -27,17 +26,24 @@
 }
 
 body {
-  background-image: var(--app-wallpaper);
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background-color: #101014;
+  isolation: isolate;
   color: white;
   margin: 0;
   padding: 0;
   overflow: hidden;
   height: 100vh;
   transition: 0.5s ease;
+}
+
+.app-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 
 /* ── Scrollbars ─────────────────────────────────────────────────── */
@@ -276,6 +282,7 @@ img#rightAlbumArt {
 
 .hover-highlight {
   position: absolute;
+  opacity: 0;
   border-radius: 10px;
   background: rgba(78, 81, 255, 0.8);
   box-shadow: 0 0 10px rgba(78, 81, 255, 1), 0 0 10px inset rgba(78, 81, 255, 1);
@@ -460,7 +467,7 @@ img#rightAlbumArt {
   min-height: var(--player-h);
   backdrop-filter: blur(5px);
   box-shadow: 0 10px 10px inset rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
+  border-radius: 0 0 10px 10px;
 }
 
 
@@ -555,65 +562,166 @@ img#rightAlbumArt {
 }
 
 .controls {
+  --transport-muted: #d8d4cb;
+  --transport-ink: #f3f1ea;
+  --transport-disc: #ece8de;
+  --transport-signal: #e6bd79;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: clamp(5px, 1vw, 20px);
+  gap: clamp(5px, 0.8vw, 12px);
   margin-bottom: 10px;
 }
 
-.controls button {
-  border-radius: 50%;
-  corner-shape: squircle;
+.player .controls .control_button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(38px, 3.3vw, 46px);
+  height: clamp(38px, 3.3vw, 46px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 12px;
   background-color: transparent;
-  height: clamp(30px, 3vw, 40px);
-  width: clamp(30px, 3vw, 40px);
-  aspect-ratio: 1;
-  background-color: rgb(0, 42, 255);
-  padding: 4px;
+  color: var(--transport-muted);
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 160ms, color 160ms;
 }
 
-.controls img {
-  height: 100%;
-  width: 100%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transition: 0.1s;
+.player .controls .control_button > :is(svg, .control-glyphs) {
+  width: 62%;
+  height: 62%;
+  pointer-events: none;
+}
 
-  &:hover {
-    scale: 1.1;
+.player .controls :is(#prevBtn, #nextBtn) {
+  color: var(--transport-ink);
+}
+
+.player .controls :is(#prevBtn, #nextBtn) > svg {
+  width: 68%;
+  height: 68%;
+}
+
+.player .control_button svg {
+  stroke-width: 2.85;
+}
+
+.player .mute-toggle-btn svg {
+  stroke-width: 2.7;
+}
+
+/* Keep the outlined playback symbols lighter than utility icons. */
+.player .control_button .transport-glyph {
+  stroke-width: 2.05;
+}
+
+.control-glyphs {
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.control-glyphs > svg {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transform: translateY(3px) rotate(-22deg) scale(0.52);
+  transition: opacity 140ms ease-out, transform 260ms cubic-bezier(0.2, 0.8, 0.25, 1.4);
+}
+
+.control-glyphs > svg[data-visible="true"] {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.player .controls .control_button:hover {
+  color: var(--transport-ink);
+}
+
+.player .controls .control_button:active,
+.player .mute-toggle-btn:active {
+  transform: scale(0.91);
+}
+
+.control-toggle-glyph {
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.25, 1.4);
+}
+
+.player .controls .control_button:is([aria-pressed="true"], [aria-expanded="true"]) {
+  color: var(--transport-signal);
+}
+
+.player .controls .control_button:is([aria-pressed="true"], [aria-expanded="true"]) > .control-toggle-glyph {
+  transform: rotate(-7deg) scale(1.14);
+}
+
+.player .controls .control_button:is([aria-pressed], [aria-expanded])::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--transport-signal);
+  opacity: 0;
+  transform: scaleX(0);
+  transition: opacity 150ms, transform 210ms ease-out;
+  pointer-events: none;
+}
+
+.player .controls .control_button:is([aria-pressed="true"], [aria-expanded="true"])::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.player .controls .control-button-primary {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  width: clamp(48px, 3.8vw, 54px);
+  height: clamp(48px, 3.8vw, 54px);
+  background-color: var(--transport-disc);
+  border-color: transparent;
+  border-radius: 15px;
+  color: #1a1917;
+}
+
+@supports (corner-shape: squircle) {
+  .player .controls .control_button {
+    border-radius: 50%;
+    corner-shape: squircle;
   }
 }
 
-.controls img:active {
-  scale: 0.9;
+.player .controls .control-button-primary > .control-glyphs {
+  width: 50%;
+  height: 50%;
 }
 
-.active-shuffle {
-  box-shadow: 0 0 10px white;
+.player .controls .control-button-primary:hover {
+  background-color: #fffdf7;
+  color: #1a1917;
 }
 
-.inactiveShuffle {
-  background-image: url(/assets/images/ui/loop-disabled.png);
-  background-repeat: no-repeat;
-  background-size: 90%;
-  background-position: center;
+.player .control_button:focus-visible {
+  outline: 2px solid var(--transport-ink);
+  outline-offset: 3px;
 }
 
-.activeShuffle {
-  box-shadow: 0 0 10px white;
-  background-image: url(/assets/images/ui/loop-enabled.png);
-  background-repeat: no-repeat;
-  background-size: 90%;
-  background-position: center;
+.player .mute-toggle-btn:focus-visible {
+  outline: 2px solid #7beaff;
+  outline-offset: 2px;
 }
 
-.paused {
-  background-image: url(/assets/images/ui/pause.png);
-}
-
-.playing {
-  background-image: url(/assets/images/ui/play.png);
+@media (prefers-reduced-motion: reduce) {
+  .player .controls .control_button,
+  .player .controls .control_button:is([aria-pressed], [aria-expanded])::after,
+  .player .control-toggle-glyph,
+  .player .mute-toggle-btn,
+  .control-glyphs > svg {
+    transition: none;
+  }
 }
 
 canvas {
@@ -625,50 +733,57 @@ canvas {
 /* ── Progress bar ───────────────────────────────────────────────── */
 .progress-container {
   width: clamp(400px, 40%, 600px);
-  height: 10px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
+  height: 15px;
+  background: rgba(230, 235, 245, 0.15);
+  border-radius: 999px;
   position: relative;
   cursor: pointer;
-  box-shadow: 0 0 5px white inset;
+  box-shadow: inset 0 0 0 1px rgba(230, 235, 245, 0.2);
   transform: translateY(-10px);
 }
 
-.progress-bar {
-  width: 0%;
-  height: 100%;
-  border-radius: 20px;
-  background-color: cyan;
-  box-shadow: 0 0 10px cyan;
-  transition: 0.1s linear;
+.progress-container:focus-visible {
+  outline: 2px solid #ffc3a8;
+  outline-offset: 4px;
+}
+
+.progress-container > .progress-bar {
+  position: absolute;
+  inset: 3px auto 3px 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7836a3 0%, #d24a68 58%, #ff713a 100%);
+  pointer-events: none;
 }
 
 .progress-bar input {
-  width: 100%;
-  height: 50%;
   display: none;
 }
 
 .progress-indicator {
+  box-sizing: border-box;
   position: absolute;
-  height: 40px;
-  top: -30px;
-  cursor: pointer;
+  width: 23px;
+  height: 23px;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #fa602d;
+  border: 1.5px solid #fff1e5;
+  border-radius: 50%;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
-span.elapsed_time {
-  position: absolute;
-  left: -40px;
-  top: -8px;
-  font-size: clamp(10px, 1.1vw, 15px);
-}
-
+span.elapsed_time,
 span.total_time {
   position: absolute;
-  right: -40px;
-  top: -8px;
+  top: 50%;
+  transform: translateY(-50%);
   font-size: clamp(10px, 1.1vw, 15px);
+  font-variant-numeric: tabular-nums;
 }
+
+span.elapsed_time { right: calc(100% + 15px); }
+span.total_time { left: calc(100% + 15px); }
 
 /* ── Speed Control ──────────────────────────────────────────────── */
 div#speed-control {
@@ -696,24 +811,6 @@ select#speed {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* ── Lyrics Open Button ─────────────────────────────────────────── */
-.lyric-open-img {
-  height: 20px;
-  transform: rotate(90deg);
-  filter: grayscale(100%);
-  transition: transform 0.3s ease, filter 0.3s ease;
-}
-
-.lyric-open-tooltip {
-  bottom: calc(var(--player-h) + 10px);
-  transition: 0.2s;
-  opacity: 0;
-}
-
-button.lyrics-open:hover+.lyric-open-tooltip {
-  opacity: 1;
 }
 
 /* ── Lyrics Panel ───────────────────────────────────────────────── */
@@ -1017,7 +1114,7 @@ button.lyrics-open:hover+.lyric-open-tooltip {
   .player {
     flex-direction: column !important;
     height: var(--player-h) !important;
-    padding: 10px 15px 10px 15px !important;
+    padding: 17px 15px 10px !important;
     align-items: stretch !important;
     justify-content: space-between !important;
     gap: 0 !important;
@@ -1082,42 +1179,40 @@ button.lyrics-open:hover+.lyric-open-tooltip {
   .controls {
     margin-top: 0 !important;
     margin-bottom: 0 !important;
-    gap: clamp(12px, 5vw, 25px) !important;
+    gap: clamp(8px, 3vw, 16px) !important;
     display: flex !important;
     justify-content: center !important;
     width: 100% !important;
   }
 
-  .controls button {
-    display: flex !important;
-    height: 38px !important;
-    width: 38px !important;
+  .player .controls .control_button {
+    width: 36px;
+    height: 36px;
   }
 
-  .controls img {
-    height: 24px !important;
-    width: 24px !important;
+  .player .controls .control-button-primary {
+    width: 44px;
+    height: 44px;
   }
 
   .progress-container {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: 4px !important;
-    transform: none !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    background: rgba(255, 255, 255, 0.1) !important;
+    position: absolute;
+    top: 4px;
+    left: 13px;
+    width: calc(100% - 26px);
+    height: 8px;
+    transform: none;
   }
 
-  .progress-bar {
-    box-shadow: none !important;
-    border-radius: 0 !important;
+  .progress-container > .progress-bar {
+    top: 2px;
+    bottom: 2px;
   }
 
   .progress-indicator {
-    display: none !important;
+    width: 13px;
+    height: 13px;
+    border-width: 1px;
   }
 
   span.elapsed_time,
@@ -1186,11 +1281,6 @@ button.lyrics-open:hover+.lyric-open-tooltip {
 
   .controls {
     gap: 8px;
-  }
-
-  .controls img {
-    height: 20px;
-    width: 20px;
   }
 
   .volume-control {

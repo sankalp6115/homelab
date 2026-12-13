@@ -4,6 +4,7 @@ import { PlayerContext } from '../contexts/PlayerContext';
 import '../styles/artists.css';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
+import { prepareLibraryImage } from '../utils/libraryImage';
 
 
 const ArtistDetail = () => {
@@ -46,10 +47,11 @@ const ArtistDetail = () => {
         const file = e.target.files[0];
         if (!file) return;
 
-        const formData = new FormData();
-        formData.append('file', file);
-
         try {
+            const { blob, filename } = await prepareLibraryImage(file, file.name);
+            const formData = new FormData();
+            formData.append('file', blob, filename);
+
             const response = await fetch(buildApiUrl(`/api/artists/${id}/image`), {
                 method: 'POST',
                 body: formData,

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { PlayerContext } from '../contexts/PlayerContext';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
+import { prepareLibraryImage } from '../utils/libraryImage';
 import '../styles/home.css';
 
 const Home = () => {
@@ -65,13 +66,14 @@ const Home = () => {
     e.preventDefault();
     if (!playlistName.trim()) return;
 
-    const formData = new FormData();
-    formData.append("name", playlistName.trim());
-    if (posterFile) {
-      formData.append("poster", posterFile);
-    }
-
     try {
+      const formData = new FormData();
+      formData.append("name", playlistName.trim());
+      if (posterFile) {
+        const { blob, filename } = await prepareLibraryImage(posterFile, posterFile.name, 640);
+        formData.append("poster", blob, filename);
+      }
+
       const response = await fetch(buildApiUrl('/api/playlists/'), {
         method: "POST",
         body: formData,

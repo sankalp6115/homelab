@@ -1,4 +1,5 @@
 import React, { use, useState, useRef, useEffect } from 'react';
+import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { PlayerContext } from '../../contexts/PlayerContext';
 import '../../styles/volumeControl.css';
 
@@ -21,12 +22,7 @@ const VolumeControl = () => {
   };
 
   // Speaker icon based on volume level
-  const getSpeakerIconPath = () => {
-    if (volume === 0) return '/assets/images/ui/mute.png';
-    if (volume < 30) return '/assets/images/ui/vol_low.png';
-    if (volume < 70) return '/assets/images/ui/vol_med.png';
-    return '/assets/images/ui/vol_high.png';
-  };
+  const speakerLevel = volume === 0 ? "muted" : volume < 30 ? "low" : volume < 70 ? "medium" : "high";
 
   // Handle setting volume from mouse/touch event coordinates
   const updateVolumeFromEvent = (e) => {
@@ -120,7 +116,12 @@ const VolumeControl = () => {
   return (
     <div ref={containerRef} className="volume-control-container">
       <button type="button" className="mute-toggle-btn" onClick={toggleMute} aria-label={volume === 0 ? "Unmute" : "Mute"}>
-        <img src={getSpeakerIconPath()} className="speaker-icon-img" alt="Volume" />
+        <span className="control-glyphs speaker-icon" aria-hidden="true">
+          <VolumeX data-visible={speakerLevel === "muted"} />
+          <Volume data-visible={speakerLevel === "low"} />
+          <Volume1 data-visible={speakerLevel === "medium"} />
+          <Volume2 data-visible={speakerLevel === "high"} />
+        </span>
       </button>
       <div
         ref={trackRef}
