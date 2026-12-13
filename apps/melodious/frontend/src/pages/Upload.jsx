@@ -1,5 +1,6 @@
 import React, { useState, useRef, useContext } from 'react';
 import { parseID3 } from '../utils/id3Parser';
+import { prepareLibraryImage } from '../utils/libraryImage';
 import { PlayerContext } from '../contexts/PlayerContext';
 import {buildApiUrl} from '../utils/api';
 
@@ -195,10 +196,19 @@ const Upload = () => {
                 const formData = new FormData();
                 formData.append('file', song.file);
                 if (song.metadata.albumArtBlob) {
-                    const ext = song.metadata.albumArtBlob.type === 'image/png' ? 'png' : 'jpg';
+                    const cover = song.metadata.albumArtBlob;
+                    const ext = {
+                        'image/png': 'png',
+                        'image/webp': 'webp',
+                        'image/gif': 'gif',
+                        'image/avif': 'avif',
+                        'image/apng': 'apng',
+                        'image/svg+xml': 'svg',
+                    }[cover.type] || 'jpg';
                     const titleStem = sanitizeFilename(song.metadata.title || 'art');
-                    const artName = `${titleStem}_cover.${ext}`;
-                    formData.append('art', song.metadata.albumArtBlob, artName);
+                    const artName = cover.name || `${titleStem}_cover.${ext}`;
+                    const { blob, filename } = await prepareLibraryImage(cover, artName);
+                    formData.append('art', blob, filename);
                 }
                 formData.append('title', song.metadata.title || 'Unknown Title');
                 formData.append('artists', song.metadata.artist || 'Unknown Artist');

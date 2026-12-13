@@ -1,10 +1,10 @@
-import React, { use, useEffect, useRef } from 'react';
+import React, { use, useEffect } from 'react';
 import { PlayerContext } from '../contexts/PlayerContext';
+import { useSongHoverHighlight } from '../utils/useSongHoverHighlight';
 
 const Explore = () => {
   const { songs, playSong, currentSongIndex, isPlaying, searchResults, currentSong } = use(PlayerContext);
-  const containerRef = useRef(null);
-  const highlightRef = useRef(null);
+  const { containerRef, highlightRef, onPointerMove, onPointerLeave } = useSongHoverHighlight();
 
   useEffect(() => {
     if (searchResults.length > 0 && containerRef.current) {
@@ -16,61 +16,21 @@ const Explore = () => {
     }
   }, [searchResults]);
 
-  const handleMouseEnterRow = (e) => {
-    const tr = e.currentTarget;
-    const highlight = highlightRef.current;
-    if (!highlight || !containerRef.current) return;
-
-    const tableEl = containerRef.current.querySelector(".song-table");
-    if (!tableEl) return;
-
-    let top = tr.offsetTop;
-    let parent = tr.offsetParent;
-    while (parent && parent !== containerRef.current) {
-      top += parent.offsetTop;
-      parent = parent.offsetParent;
-    }
-
-    const height = tr.offsetHeight;
-    let left = tableEl.offsetLeft;
-    let parentLeft = tableEl.offsetParent;
-    while (parentLeft && parentLeft !== containerRef.current) {
-      left += parentLeft.offsetLeft;
-      parentLeft = parentLeft.offsetParent;
-    }
-    const width = tableEl.offsetWidth;
-
-    highlight.style.top = `${top}px`;
-    highlight.style.left = `${left}px`;
-    highlight.style.height = `${height}px`;
-    highlight.style.width = `${width}px`;
-    highlight.style.opacity = '1';
-  };
-
-  const handleMouseLeave = () => {
-    const highlight = highlightRef.current;
-    if (highlight) {
-      highlight.style.opacity = '0';
-    }
-  };
-
   return (
     <div
       id="songList"
       className="song-list-container"
       ref={containerRef}
-      onMouseLeave={handleMouseLeave}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
     >
       <div
         className="hover-highlight"
         ref={highlightRef}
-        style={{
-          opacity: 0,
-          pointerEvents: 'none',
-        }}
+        aria-hidden="true"
       />
       <table className="song-table">
-        <thead onMouseEnter={handleMouseLeave}>
+        <thead>
           <tr>
             <th>#</th><th></th><th>Title</th><th>Artist</th><th>Album</th><th className="table-genre-header">Genre</th><th className="table-length-header">⏱︎</th>
           </tr>
@@ -93,7 +53,6 @@ const Explore = () => {
                     playSong(index, songs);
                   }
                 }}
-                onMouseEnter={handleMouseEnterRow}
               >
                 <td className="table-index">{index + 1}</td>
                 <td className="table-art">

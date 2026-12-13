@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { PlayerContext } from '../contexts/PlayerContext';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
+import { useSongHoverHighlight } from '../utils/useSongHoverHighlight';
 import '../styles/playlist-detail.css';
 
 
@@ -12,8 +13,7 @@ const PlaylistDetail = () => {
     const [playlist, setPlaylist] = useState(null);
     const [headerBg, setHeaderBg] = useState('linear-gradient(to right, #333, #111)');
     const imgRef = useRef(null);
-    const containerRef = useRef(null);
-    const highlightRef = useRef(null);
+    const { containerRef, highlightRef, onPointerMove, onPointerLeave } = useSongHoverHighlight();
 
     const fetchPlaylistDetails = React.useCallback(() => {
         fetch(buildApiUrl(`/api/playlists/${id}`))
@@ -59,44 +59,6 @@ const PlaylistDetail = () => {
         }
     };
 
-    const handleMouseEnterRow = (e) => {
-        const tr = e.currentTarget;
-        const highlight = highlightRef.current;
-        if (!highlight || !containerRef.current) return;
-
-        const tableEl = containerRef.current.querySelector(".song-table");
-        if (!tableEl) return;
-
-        let top = tr.offsetTop;
-        let parent = tr.offsetParent;
-        while (parent && parent !== containerRef.current) {
-            top += parent.offsetTop;
-            parent = parent.offsetParent;
-        }
-
-        const height = tr.offsetHeight;
-        let left = tableEl.offsetLeft;
-        let parentLeft = tableEl.offsetParent;
-        while (parentLeft && parentLeft !== containerRef.current) {
-            left += parentLeft.offsetLeft;
-            parentLeft = parentLeft.offsetParent;
-        }
-        const width = tableEl.offsetWidth;
-
-        highlight.style.top = `${top}px`;
-        highlight.style.left = `${left}px`;
-        highlight.style.height = `${height}px`;
-        highlight.style.width = `${width}px`;
-        highlight.style.opacity = '1';
-    };
-
-    const handleMouseLeave = () => {
-        const highlight = highlightRef.current;
-        if (highlight) {
-            highlight.style.opacity = '0';
-        }
-    };
-
     if (!playlist) return <div className="loading">Loading Playlist…</div>;
 
     return (
@@ -131,18 +93,16 @@ const PlaylistDetail = () => {
             <div
                 className="song-list-container"
                 ref={containerRef}
-                onMouseLeave={handleMouseLeave}
+                onPointerMove={onPointerMove}
+                onPointerLeave={onPointerLeave}
             >
                 <div
                     className="hover-highlight"
                     ref={highlightRef}
-                    style={{
-                        opacity: 0,
-                        pointerEvents: 'none',
-                    }}
+                    aria-hidden="true"
                 />
                 <table className="song-table">
-                    <thead onMouseEnter={handleMouseLeave}>
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th></th>
@@ -170,7 +130,6 @@ const PlaylistDetail = () => {
                                             playSong(index, playlist.songs);
                                         }
                                     }}
-                                    onMouseEnter={handleMouseEnterRow}
                                 >
                                     <td className="table-index">{index + 1}</td>
                                     <td className="table-art">
