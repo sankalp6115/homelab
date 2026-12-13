@@ -1,4 +1,5 @@
 import React, { useEffect, useState, use, useRef } from 'react';
+import SongCover from '../components/shared/SongCover';
 import { useParams } from 'react-router-dom';
 import { PlayerContext } from '../contexts/PlayerContext';
 import '../styles/artists.css';
@@ -150,7 +151,7 @@ const ArtistDetail = () => {
                                 >
                                     <td className="table-index">{index + 1}</td>
                                     <td className="table-art">
-                                        <img
+                                        <SongCover
                                             src={song.albumArt}
                                             loading="lazy"
                                             className={`album-art ${isActive && isPlaying ? 'active-album-art' : ''}`}
