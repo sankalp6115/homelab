@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=42"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gotify"
+version = "0.1.1"
+description = "Lightweight Gotify notification client for homelab scripts"
+requires-python = ">=3.9"
+dependencies = [
+    "httpx",
+    "python-dotenv",
+]
+
+[project.scripts]
+gotify-cli = "gotify.gotify_cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["gotify"]
+
+[dependency-groups]
+dev = [
+    "build>=1.4.4",
+    "twine>=6.2.0",
+]
+
