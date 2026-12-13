@@ -1,4 +1,5 @@
 import React, { use } from 'react';
+import SongCover from '../shared/SongCover';
 import { PlayerContext } from '../../contexts/PlayerContext';
 
 const RightPanel = () => {
@@ -17,7 +18,7 @@ const RightPanel = () => {
       </section>
 
       <div className="side-menu">
-        <img
+        <SongCover
           src={currentSong?.albumArt || "/assets/playlist-posters/playlist-poster2.jpg"} alt="Current Album Art" id="rightAlbumArt"
         />
         <div className="song-info">
@@ -26,7 +27,7 @@ const RightPanel = () => {
         </div>
 
         <div className="nextSong">
-          <img
+          <SongCover
             src={nextSong?.albumArt || "/assets/images/backgrounds/playlist-poster.jpg1"}
             className="nextSongAlbumArt"
             alt="Next Album Art"

@@ -1,4 +1,5 @@
 import React, { use, useEffect } from 'react';
+import SongCover from '../components/shared/SongCover';
 import { PlayerContext } from '../contexts/PlayerContext';
 import { useSongHoverHighlight } from '../utils/useSongHoverHighlight';
 
@@ -56,7 +57,7 @@ const Explore = () => {
               >
                 <td className="table-index">{index + 1}</td>
                 <td className="table-art">
-                  <img src={song.albumArt} loading="lazy" className={`album-art ${isPlaying && isActive ? 'active-album-art' : ''}`} alt="album-art" />
+                  <SongCover src={song.albumArt} loading="lazy" className={`album-art ${isPlaying && isActive ? 'active-album-art' : ''}`} alt="album-art" />
                 </td>
                 <td className="table-title">{song.title}</td>
                 <td className="table-artist" > {song.artists?.join(", ") || "Unknown"}</td>

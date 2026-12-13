@@ -1,4 +1,6 @@
 import React, { use, useState, useEffect, useRef } from 'react';
+import SongCover from '../shared/SongCover';
+import { useMediaSessionMetadata } from '../../utils/useMediaSessionMetadata';
 import { PlayerContext, PlayerProgressContext } from '../../contexts/PlayerContext';
 import { ListMusic } from 'lucide-react';
 import VoiceControl from '../shared/VoiceControl';
@@ -67,6 +69,8 @@ const PlayerControl = () => {
     return `${Math.floor(seconds / 60).toString().padStart(2, "0")}:${Math.floor(seconds % 60).toString().padStart(2, "0")}`;
   };
 
+  const { onCoverLoad, onCoverError } = useMediaSessionMetadata(currentSong);
+
   const currentPct = duration ? (currentTime / duration) * 100 : 0;
 
   return (
@@ -74,7 +78,8 @@ const PlayerControl = () => {
       <div className="player">
         <div className="albumArt_and_songInfo">
           <div className="player-album-art">
-            <img src={currentSong?.albumArt} alt="ui" id="player-album-art-img" />
+            <SongCover key={currentSong?.albumArt} src={currentSong?.albumArt} alt="ui" id="player-album-art-img"
+              onLoad={onCoverLoad} onError={onCoverError} />
           </div>
           <div className="player-song-info">
             <div className="player-song-title" id="songTitle">

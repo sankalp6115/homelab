@@ -1,4 +1,5 @@
 import React, { use, useMemo } from 'react';
+import SongCover from '../components/shared/SongCover';
 import { PlayerContext } from '../contexts/PlayerContext';
 import { getAssetUrl } from '../utils/assets';
 import '../styles/playlist-detail.css'; // Reusing table styles
@@ -74,7 +75,7 @@ const Favourites = () => {
                                 >
                                     <td className="table-index">{index + 1}</td>
                                     <td className="table-art">
-                                        <img
+                                        <SongCover
                                             src={song.albumArt}
                                             loading="lazy"
                                             className={`album-art ${isActive && isPlaying ? 'active-album-art' : ''}`}
