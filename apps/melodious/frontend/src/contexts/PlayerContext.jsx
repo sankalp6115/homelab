@@ -7,6 +7,23 @@ import { buildApiUrl, getStoredApiBase, setApiBase as setGlobalApiBase } from '.
 export const PlayerContext = createContext();
 export const PlayerProgressContext = createContext();
 
+const DEFAULT_MEDIA_ART = '/icons/icon512.png';
+const DEFAULT_WALLPAPER = '/assets/images/backgrounds/BG2.jpg';
+
+const AppWallpaper = ({ source }) => {
+  const [src, setSrc] = useState(source);
+  if (!src) return null;
+
+  return (
+    <img
+      className="app-wallpaper"
+      src={src}
+      alt=""
+      onError={() => setSrc(src === DEFAULT_WALLPAPER ? null : DEFAULT_WALLPAPER)}
+    />
+  );
+};
+
 const parseLyrics = (text) => {
   if (!text) return [];
   return text.split("\n").map(line => {
@@ -60,9 +77,9 @@ export const PlayerProvider = ({ children }) => {
   const [wallpaper, setWallpaperState] = useState(() => {
     try {
       const saved = localStorage.getItem('melodious_wallpaper:v1');
-      return saved || '/assets/images/backgrounds/BG2.jpg';
+      return saved?.trim() || DEFAULT_WALLPAPER;
     } catch {
-      return '/assets/images/backgrounds/BG2.jpg';
+      return DEFAULT_WALLPAPER;
     }
   });
 
@@ -72,7 +89,6 @@ export const PlayerProvider = ({ children }) => {
 
   useEffect(() => {
     localStorage.setItem('melodious_wallpaper:v1', wallpaper);
-    document.documentElement.style.setProperty('--app-wallpaper', `url(${wallpaper})`);
   }, [wallpaper]);
 
   useEffect(() => {
@@ -267,6 +283,38 @@ export const PlayerProvider = ({ children }) => {
 
   const currentSong = activeQueue.length > 0 ? activeQueue[currentSongIndex] : songs[currentSongIndex];
 
+  useEffect(() => {
+    const session = navigator.mediaSession;
+    if (!session || typeof MediaMetadata !== 'function') return;
+
+    if (!currentSong) {
+      session.metadata = null;
+      return;
+    }
+
+    const { title, artists, album, albumArt } = currentSong;
+    const artist = Array.isArray(artists) ? artists.filter(Boolean).join(', ') : artists;
+    const fallback = new URL(DEFAULT_MEDIA_ART, window.location.href).href;
+    let artworkSrc = fallback;
+    if (albumArt && albumArt !== '/assets/album-arts/song-icon5.png') {
+      try {
+        artworkSrc = new URL(albumArt, window.location.href).href;
+      } catch {
+        // Use the bundled icon if the cover URL is malformed.
+      }
+    }
+    session.metadata = new MediaMetadata({
+      title: title || 'Unknown Title',
+      artist: artist || 'Unknown Artist',
+      album: album || '',
+      artwork: [{ src: artworkSrc }],
+    });
+
+    return () => {
+      session.metadata = null;
+    };
+  }, [currentSong]);
+
   const addToRecents = useCallback((songId) => {
     setRecentSongIds(prev => {
       const filtered = prev.filter(id => String(id) !== String(songId));
@@ -365,24 +413,36 @@ export const PlayerProvider = ({ children }) => {
     // console.log(activeQueue);
   }, [activeQueue, songs]);
 
-  // System controls
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => {
-      togglePlayPause();
-    });
+  // System controls should set the requested state, not toggle it.
+  useEffect(() => {
+    const session = navigator.mediaSession;
+    if (!session) return;
 
-    navigator.mediaSession.setActionHandler('pause', () => {
-      togglePlayPause();
-    });
+    const handlers = {
+      play: () => {
+        audioRef.current?.play().then(() => setIsPlaying(true)).catch(() => {});
+      },
+      pause: () => {
+        audioRef.current?.pause();
+        setIsPlaying(false);
+      },
+      previoustrack: prevSong,
+      nexttrack: nextSong,
+    };
+    const registered = [];
+    for (const [action, handler] of Object.entries(handlers)) {
+      try {
+        session.setActionHandler(action, handler);
+        registered.push(action);
+      } catch {
+        // Browsers may support Media Session without supporting every action.
+      }
+    }
 
-    navigator.mediaSession.setActionHandler('previoustrack', () => {
-      prevSong();
-    });
-
-    navigator.mediaSession.setActionHandler('nexttrack', () => {
-      nextSong();
-    });
-  }
+    return () => {
+      for (const action of registered) session.setActionHandler(action, null);
+    };
+  }, [prevSong, nextSong]);
 
   // Helper for UI to know what's truly next
   const getNextSongInfo = useCallback(() => {
@@ -480,6 +540,7 @@ export const PlayerProvider = ({ children }) => {
 
   return (
     <PlayerContext.Provider value={playerContextValue}>
+      <AppWallpaper key={wallpaper} source={wallpaper || DEFAULT_WALLPAPER} />
       <PlayerProgressContext.Provider value={playerProgressContextValue}>
         {children}
         {songs.length > 0 && (
