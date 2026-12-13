@@ -30,7 +30,12 @@ requires = ["uv_build>=0.12.15,<0.13.0"]
 build-backend = "uv_build"
 
 [tool.uv.sources]
-gotify = { path = "packages/gotify/dist/gotify-0.1.1-py3-none-any.whl" }
+gotify = { workspace = true, editable = true }
+
+[tool.uv.workspace]
+members = [
+    "packages/gotify",
+]
 
 [dependency-groups]
 dev = [
