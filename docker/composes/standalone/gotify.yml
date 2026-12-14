@@ -3,7 +3,7 @@
 # Standalone compose file.
 #
 # Usage (from docker/ root):
-#   docker compose -f composes/standalone/gotify.yml --env-file .env up -d
+#   ./compose.sh -f composes/standalone/gotify.yml up -d
 # =============================================================================
 
 name: gotify
@@ -17,13 +17,13 @@ services:
     restart: unless-stopped
 
     ports:
-      - "${GOTIFY_PORT:-8000}:80"
+      - "${GOTIFY_PORT:?GOTIFY_PORT is not set}:80"
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?TZ is not set}
 
     volumes:
-      - "${DATA_ROOT}/gotify:/app/data"
+      - "${DATA_ROOT:?DATA_ROOT is not set}/gotify:/app/data"
 
     networks:
       - homelab
