@@ -1,0 +1,14 @@
+upstream monitoring_backend {
+    server 127.0.0.1:__PORT__;
+    keepalive 32;
+}
+
+server {
+    include /etc/nginx/snippets/homelab-listeners.conf;
+    server_name monitoring.sankalpomar.me;
+
+    location / {
+        proxy_pass http://monitoring_backend;
+        include /etc/nginx/snippets/proxy_params.conf;
+    }
+}
