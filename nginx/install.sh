@@ -5,8 +5,7 @@ SRC="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 DEST=/etc/nginx
 HOOK=/etc/letsencrypt/renewal-hooks/deploy/50-homelab-nginx
 CERT=/etc/letsencrypt/live/homelab-wildcard
-APP_ENV="$SRC/../apps/.env"
-DOCKER_ENV="$SRC/../docker/.env"
+PORTS_ENV="$(dirname -- "$SRC")/config/ports.env"
 
 if [[ ${1:-} == --help ]]; then
     echo "Usage: sudo bash nginx/install.sh [--check]"
@@ -18,6 +17,8 @@ if [[ $# -gt 1 || ( $# -eq 1 && $1 != --check ) ]]; then
     exit 2
 fi
 check_only=${1:-}
+[[ -f "$PORTS_ENV" && -r "$PORTS_ENV" ]] ||
+    { echo "Missing or unreadable $PORTS_ENV. See config/ports.env.example." >&2; exit 1; }
 (( EUID == 0 )) || { echo "Run with sudo." >&2; exit 1; }
 command -v nginx >/dev/null || { echo "Install Nginx first." >&2; exit 1; }
 [[ -r "$CERT/fullchain.pem" && -r "$CERT/privkey.pem" ]] ||
@@ -61,17 +62,16 @@ trap 'exit 143' TERM
 
 # Read only the exact numeric port assignment. Never source the credentials file.
 env_port() {
-    local file=$1 var=$2
-    [[ -r "$file" ]] || return 0
+    local var=$1
     awk -v key="$var" '
         $0 ~ "^[[:space:]]*(export[[:space:]]+)?" key "[[:space:]]*=" {
-            v=$0; sub(/^[^=]*=/,"",v); sub(/[[:space:]]*#.*/,"",v);
+            v=$0; sub(/^[^=]*=/,"",v); sub(/[[:space:]]+#.*/,"",v);
             gsub(/^[[:space:]]+|[[:space:]]+$/,"",v);
-            if (v ~ /^["\047][0-9]+["\047]$/) v=substr(v,2,length(v)-2);
+            if (v ~ /^("[0-9]+"|\047[0-9]+\047)$/) v=substr(v,2,length(v)-2);
             found=1
         }
-        END { if (found && v!="") print v }
-    ' "$file"
+        END { if (found && v!="" && v!="\"\"" && v!="\047\047") print v }
+    ' "$PORTS_ENV"
 }
 
 app_port_var() {
@@ -98,20 +98,22 @@ mkdir -p "$stage/apps"
 for source_file in "$SRC"/apps/*.conf "$SRC"/optional/*.conf.template; do
     name=${source_file##*/}
     name=${name%%.conf*}
-    case "$name" in
-        gotify|uptimekuma) env_file=$DOCKER_ENV ;;
-        *) env_file=$APP_ENV ;;
-    esac
     var="$(app_port_var "$name")"
-    port=""
-    [[ -z "$var" ]] || port="$(env_port "$env_file" "$var")"
-    if [[ "$source_file" == *.template && -z "$port" ]]; then
-        echo "Skipping $name: set $var in apps/.env to enable the local service."
-        continue
+    if [[ -z "$var" ]]; then
+        echo "$name: no port key mapped for this vhost." >&2
+        exit 1
     fi
-    [[ -n "$port" ]] || port="$(sed -nE 's/^[[:space:]]*server 127\.0\.0\.1:([0-9]+);$/\1/p' "$source_file")"
+    port="$(env_port "$var")"
+    if [[ -z "$port" ]]; then
+        if [[ "$source_file" == *.template ]]; then
+            echo "Skipping $name: set $var in config/ports.env to enable the local service."
+            continue
+        fi
+        echo "$name: missing required $var in $PORTS_ENV." >&2
+        exit 1
+    fi
     if [[ ! "$port" =~ ^[1-9][0-9]{0,4}$ ]] || (( port < 1024 || port > 65535 )); then
-        echo "$name: invalid upstream port. Check ${var:-the vhost}." >&2
+        echo "$name: $var must be a port between 1024 and 65535 in $PORTS_ENV." >&2
         exit 1
     fi
     if [[ -f "$stage/port-$port" ]]; then
@@ -121,7 +123,7 @@ for source_file in "$SRC"/apps/*.conf "$SRC"/optional/*.conf.template; do
     printf '%s\n' "$name" > "$stage/port-$port"
     {
         echo '# Managed by homelab/nginx/install.sh'
-        sed -E "s/(server 127\.0\.0\.1:)([0-9]+|__PORT__);/\1$port;/" "$source_file"
+        sed -E "s/(server 127\.0\.0\.1:)__PORT__;/\1$port;/" "$source_file"
     } > "$stage/apps/$name.conf"
 done
 
