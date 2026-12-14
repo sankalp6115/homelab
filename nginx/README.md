@@ -7,7 +7,7 @@ Nginx serves each app over HTTP on port 80 and HTTPS with HTTP/2 on port 443. Th
 - `optional/`: templates for MacDock and the separate Termux Monitoring API. They are installed only when the matching port is set on the Nginx host.
 - `snippets/`: TLS certificate paths, app listeners/local-network ACL, default servers, and proxy headers.
 - `scripts/`: Certbot deploy hook. It reloads Nginx after successful renewal of the Homelab certificate.
-- `app-port-map.ini`: reference ports used by the Homelab launchers; a configured port on the server overrides a vhost's default.
+- `../config/ports.env`: the only source for upstream ports. Run the installer to render the templates.
 
 ## Install
 
@@ -27,24 +27,24 @@ The script replaces the repo-managed main config, snippets and vhosts at their e
 
 All hosts below are under `sankalpomar.me`. Upstreams are local to the Nginx host. A 502 for an unused app means its backend has not been started there.
 
-| Host | App | Default port |
+| Host | App | Key in `config/ports.env` |
 | --- | --- | --- |
-| `melodious` | Melodious | 3000 |
-| `nas` (also `file-server`) | File Server | 3001 |
-| `paper-boy` | Paper Boy | 3002 |
-| `naas` (also `no-as-a-service`) | No-as-a-Service | 3003 |
-| `quote` | Quote | 3004 |
-| `yt-downloader` | YouTube Downloader | 3005 |
-| `monitor` | Monitor | 3006 |
-| `keybinder` | Keybinder | 3007 |
-| `idea-inbox` (legacy `idea_inbox` also routes) | Idea Inbox | 3008 |
-| `home` | Home | 3009 |
-| `gotify` | Gotify | 8000 |
-| `uptimekuma` (also `uptime-kuma`) | Uptime Kuma | 8001 |
+| `melodious` | Melodious | `MELODIOUS_PORT` |
+| `nas` (also `file-server`) | File Server | `FILE_SERVER_PORT` |
+| `paper-boy` | Paper Boy | `PAPER_BOY_PORT` |
+| `naas` (also `no-as-a-service`) | No-as-a-Service | `NO_AS_A_SERVICE_PORT` |
+| `quote` | Quote | `QUOTE_PORT` |
+| `yt-downloader` | YouTube Downloader | `YT_DOWNLOADER_PORT` |
+| `monitor` | Monitor | `MONITOR_PORT` |
+| `keybinder` | Keybinder | `KEYBINDER_PORT` |
+| `idea-inbox` (legacy `idea_inbox` also routes) | Idea Inbox | `IDEA_INBOX_PORT` |
+| `home` | Home | `HOME_PORT` |
+| `gotify` | Gotify | `GOTIFY_PORT` |
+| `uptimekuma` (also `uptime-kuma`) | Uptime Kuma | `UPTIME_KUMA_PORT` |
 | `macdock` | MacDock, if on this host | set `MACDOCK_PORT` |
 | `monitoring` | Termux Monitoring API, if on this host | set `MONITORING_PORT` |
 
-Put Python app port overrides in `apps/.env` on this host. Set optional app ports there only if those apps actually run on the Nginx host. For a different Docker published port, set `GOTIFY_PORT` or `UPTIME_KUMA_PORT` in `docker/.env` to match the container. The installer reads just those port assignments; it does not execute either file. `apps/pages` is static, and Notifiya is reserved in the port map but has no backend in this checkout.
+Create `config/ports.env` on the Nginx host using `config/ports.env.example` as a guide, keeping the ports your running backends use. Use plain `NAME=1234` assignments. The installer reads this file as data, never loads secrets, and stops before installing if a required port is missing, invalid, or shared by two enabled vhosts. For Docker services use the published **host** port. Leave `MACDOCK_PORT` and `MONITORING_PORT` unset or blank unless the corresponding service runs on this host with a distinct port. After changing a port, make sure the backend is listening there and rerun the installer.
 
 ## Verify the protocol
 
