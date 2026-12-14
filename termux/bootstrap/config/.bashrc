@@ -7,7 +7,7 @@ case $- in
 esac
 
 # PATH additions
-export PATH="$HOME/.local/bin:$HOME/system_scripts/control-layer:$PATH"
+export PATH="$HOME/.local/bin:${HOMELAB_DIR:-$HOME/homelab}/termux/control-layer:$PATH"
 
 # Starship prompt
 if command -v starship >/dev/null 2>&1; then
