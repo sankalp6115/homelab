@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PORT_MAP="$SCRIPT_DIR/app-port-map.ini"
-if [[ ! -f "$PORT_MAP" && -f "$HOME/system_scripts/control-layer/app-port-map.ini" ]]; then
-    PORT_MAP="$HOME/system_scripts/control-layer/app-port-map.ini"
-fi
+source "$SCRIPT_DIR/port-lookup.sh"
 
 # ─── Help ─────────────────────────────────────────────────────────────────────
 
@@ -19,8 +16,10 @@ if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     exit 0
 fi
 
-if [[ ! -f "$PORT_MAP" ]]; then
-    echo "Error: app-port-map.ini not found at $PORT_MAP"
+HOMELAB_DIR="$(resolve_homelab_dir || true)"
+PORTS_ENV="$(get_ports_env || true)"
+if [[ -z "$HOMELAB_DIR" || -z "$PORTS_ENV" ]]; then
+    echo "Error: config/ports.env not found"
     exit 1
 fi
 
@@ -42,14 +41,11 @@ printf "  ${DIM}%-22s %-8s %s${RESET}\n" "----" "----" "------"
 
 # ─── List ─────────────────────────────────────────────────────────────────────
 
-while IFS= read -r line || [[ -n "$line" ]]; do
-    # Skip empty or comment lines
-    [[ -z "$line" || "$line" == \#* ]] && continue
-
-    APP_NAME="$(echo "$line" | awk '{print $1}')"
-    PORT="$(echo "$line" | awk '{print $2}')"
-
-    [[ -z "$APP_NAME" || -z "$PORT" ]] && continue
+for app_dir in "$HOMELAB_DIR/apps"/*/; do
+    [[ -d "$app_dir" ]] || continue
+    APP_NAME="$(basename "$app_dir")"
+    PORT="$(lookup_app_port "$APP_NAME" "$PORTS_ENV")"
+    [[ -z "$PORT" ]] && continue
 
     # Check if running
     if command -v pgrep &>/dev/null; then
@@ -66,6 +62,6 @@ while IFS= read -r line || [[ -n "$line" ]]; do
 
     printf "  %-22s ${DIM}%-8s${RESET} %b\n" "$APP_NAME" "$PORT" "$STATUS"
 
-done < "$PORT_MAP"
+done
 
 echo ""

@@ -1,4 +1,6 @@
 .env
+config/ports.env
+config/secrets.env
 .venv
 __pycache__
 .DS_Store
