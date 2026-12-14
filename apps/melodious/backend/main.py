@@ -8,13 +8,12 @@ from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+
 from utils.path_resolver import get_assets_dir
 from database.database import init_db
 from database.wallpaper import sync_wallpapers_from_disk
 from api import songs, playlists, artists, lyrics, debug, wallpaper
-
-# Load environment variables from backend directory
-load_dotenv(Path(__file__).resolve().parent / ".env")
 
 try:
     from gotify import Gotify

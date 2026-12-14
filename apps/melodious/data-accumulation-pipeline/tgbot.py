@@ -4,7 +4,7 @@ from pathlib import Path
 from telethon import TelegramClient, events
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 BASE_PATH = Path(__file__).parent
 DOWNLOAD_FOLDER = BASE_PATH / "downloads"

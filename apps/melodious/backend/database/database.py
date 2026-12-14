@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, Session
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 from pathlib import Path
 import os
 
@@ -12,9 +12,11 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR    = BACKEND_DIR.parent
 
 
-load_dotenv(BACKEND_DIR / ".env")
+load_dotenv(ROOT_DIR.parent / ".env")
 
-DB_PATH      = BACKEND_DIR / os.getenv("DB_NAME", "songs.db")
+# Keep existing libraries working if DB_NAME was only set in the old backend file.
+db_name = os.getenv("DB_NAME") or dotenv_values(BACKEND_DIR / ".env").get("DB_NAME") or "songs.db"
+DB_PATH      = BACKEND_DIR / db_name
 DATABASE_URL = f"sqlite:///{DB_PATH}"
 
 # ---------- Engine ----------
