@@ -67,3 +67,6 @@ docker/docker
 legacy
 
 expt
+
+# Local TLS private key (never deploy via Git)
+/certificates/key.pem

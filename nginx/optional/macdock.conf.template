@@ -1,0 +1,14 @@
+upstream macdock_backend {
+    server 127.0.0.1:__PORT__;
+    keepalive 32;
+}
+
+server {
+    include /etc/nginx/snippets/homelab-listeners.conf;
+    server_name macdock.sankalpomar.me;
+
+    location / {
+        proxy_pass http://macdock_backend;
+        include /etc/nginx/snippets/proxy_params.conf;
+    }
+}
