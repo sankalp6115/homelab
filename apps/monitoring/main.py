@@ -7,7 +7,9 @@ import uvicorn
 import json
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+CONFIG_DIR = Path(__file__).resolve().parents[2] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 app = FastAPI()
 

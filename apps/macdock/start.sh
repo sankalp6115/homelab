@@ -2,15 +2,20 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ENV_FILE="$SCRIPT_DIR/../.env"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
+PORTS_ENV="$ROOT_DIR/config/ports.env"
+SECRETS_ENV="$ROOT_DIR/config/secrets.env"
 
-if [[ ! -f "$ENV_FILE" ]]; then
-  echo "Error: $ENV_FILE not found" >&2
-  exit 1
-fi
+for env_file in "$PORTS_ENV" "$SECRETS_ENV"; do
+  if [[ ! -f "$env_file" ]]; then
+    echo "Error: $env_file not found" >&2
+    exit 1
+  fi
+done
 
 set -a
-source "$ENV_FILE"
+source "$PORTS_ENV"
+source "$SECRETS_ENV"
 set +a
 
 : "${MACDOCK_PORT:?MACDOCK_PORT is not set}"

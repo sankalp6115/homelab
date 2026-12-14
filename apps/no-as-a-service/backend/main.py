@@ -8,7 +8,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 try:
     from gotify import Gotify

@@ -12,7 +12,9 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR    = BACKEND_DIR.parent
 
 
-load_dotenv(ROOT_DIR.parent / ".env")
+CONFIG_DIR = ROOT_DIR.parent.parent / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 # Keep existing libraries working if DB_NAME was only set in the old backend file.
 db_name = os.getenv("DB_NAME") or dotenv_values(BACKEND_DIR / ".env").get("DB_NAME") or "songs.db"

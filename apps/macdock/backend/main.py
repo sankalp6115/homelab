@@ -14,7 +14,9 @@ from handlers.apps import handle_app_launch, handle_url_open
 from handlers.media import handle_media_cmd, handle_system_volume, handle_app_volume
 from handlers.system import handle_brightness, handle_system_action
 
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 app = FastAPI(title="macOS Stream Deck Controller")
 
