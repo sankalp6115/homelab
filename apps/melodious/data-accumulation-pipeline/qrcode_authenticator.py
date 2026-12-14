@@ -6,7 +6,9 @@ from telethon import TelegramClient
 from telethon.errors import SessionPasswordNeededError
 from dotenv import load_dotenv
 
-load_dotenv()
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 BASE_PATH = Path(__file__).parent
 
 API_ID = int(os.getenv("TELEGRAM_API_ID"))

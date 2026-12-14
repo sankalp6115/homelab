@@ -6,9 +6,11 @@ import uvicorn
 from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from dotenv import load_dotenv, find_dotenv
+from dotenv import load_dotenv
 
-load_dotenv(find_dotenv())
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 try:
     from gotify import Gotify

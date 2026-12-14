@@ -3,8 +3,8 @@
 # Both services share the homelab network and start/stop as a unit.
 #
 # Usage (from docker/ root):
-#   docker compose -f composes/groups/monitoring.yml --env-file .env up -d
-#   docker compose -f composes/groups/monitoring.yml --env-file .env down
+#   ./compose.sh -f composes/groups/monitoring.yml up -d
+#   ./compose.sh -f composes/groups/monitoring.yml down
 # =============================================================================
 
 name: monitoring
@@ -20,13 +20,13 @@ services:
     restart: unless-stopped
 
     ports:
-      - "${GOTIFY_PORT:-8000}:80"
+      - "${GOTIFY_PORT:?GOTIFY_PORT is not set}:80"
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?TZ is not set}
 
     volumes:
-      - "${DATA_ROOT}/gotify:/app/data"
+      - "${DATA_ROOT:?DATA_ROOT is not set}/gotify:/app/data"
 
     networks:
       - homelab
@@ -44,13 +44,13 @@ services:
     restart: unless-stopped
 
     ports:
-      - "${UPTIME_KUMA_PORT:-3001}:3001"
+      - "${UPTIME_KUMA_PORT:?UPTIME_KUMA_PORT is not set}:3001"
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?TZ is not set}
 
     volumes:
-      - "${DATA_ROOT}/uptime-kuma:/app/data"
+      - "${DATA_ROOT:?DATA_ROOT is not set}/uptime-kuma:/app/data"
 
     networks:
       - homelab

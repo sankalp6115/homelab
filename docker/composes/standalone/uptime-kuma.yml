@@ -3,7 +3,7 @@
 # Standalone compose file.
 #
 # Usage (from docker/ root):
-#   docker compose -f composes/standalone/uptime-kuma.yml --env-file .env up -d
+#   ./compose.sh -f composes/standalone/uptime-kuma.yml up -d
 # =============================================================================
 
 name: uptime-kuma
@@ -16,13 +16,13 @@ services:
     restart: unless-stopped
 
     ports:
-      - "${UPTIME_KUMA_PORT:-3001}:3001"
+      - "${UPTIME_KUMA_PORT:?UPTIME_KUMA_PORT is not set}:3001"
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?TZ is not set}
 
     volumes:
-      - "${DATA_ROOT}/uptime-kuma:/app/data"
+      - "${DATA_ROOT:?DATA_ROOT is not set}/uptime-kuma:/app/data"
 
     networks:
       - homelab

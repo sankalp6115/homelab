@@ -76,6 +76,20 @@ A **virtual machine** is a simulated computer running inside your real one. You 
 
 ---
 
+## App configuration
+
+On each host, copy the example once and fill in the ports and credentials for the apps you run:
+
+```bash
+cp apps/.env.example apps/.env
+```
+
+The shared file is **apps/.env**, relative to the Homelab checkout, not the repo-root .env or an app's backend directory. Use shell-compatible NAME=value assignments (quote values containing spaces). App launchers and Python tools locate it relative to their own files, independent of where you run them. Keep the real file on each host; it isn't shipped by GitHub Actions.
+
+For Melodious, if DB_NAME was set only in apps/melodious/backend/.env, that setting is still honored when apps/.env doesn't specify it. Keep the existing database filename when moving DB_NAME to the shared file.
+
+---
+
 ## Apps in This Homelab
 
 | App | What it does | Stack |

@@ -1,14 +1,22 @@
+import os
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import uvicorn
+from dotenv import load_dotenv
 
 from config import FRONTEND_DIR, ICONS_DIR, INDEX_FILE, load_deck_config
 from models import ActionPayload
 from handlers.apps import handle_app_launch, handle_url_open
 from handlers.media import handle_media_cmd, handle_system_volume, handle_app_volume
 from handlers.system import handle_brightness, handle_system_action
+
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 app = FastAPI(title="macOS Stream Deck Controller")
 
@@ -102,4 +110,4 @@ app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("MACDOCK_PORT") or "8000"), reload=True)

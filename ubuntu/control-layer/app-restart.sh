@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PORT_MAP="$SCRIPT_DIR/app-port-map.ini"
-if [[ ! -f "$PORT_MAP" && -f "$HOME/system_scripts/control-layer/app-port-map.ini" ]]; then
-    PORT_MAP="$HOME/system_scripts/control-layer/app-port-map.ini"
-fi
+source "$SCRIPT_DIR/port-lookup.sh"
 
 # ─── Help ─────────────────────────────────────────────────────────────────────
 
@@ -32,17 +29,18 @@ if [[ -z "$APP_NAME" ]]; then
     exit 1
 fi
 
-if [[ ! -f "$PORT_MAP" ]]; then
-    echo "Error: app-port-map.ini not found at $PORT_MAP"
+PORTS_ENV="$(get_ports_env || true)"
+if [[ -z "$PORTS_ENV" ]]; then
+    echo "Error: config/ports.env not found"
     exit 1
 fi
 
 # ─── Port lookup ──────────────────────────────────────────────────────────────
 
-PORT="$(grep "^$APP_NAME " "$PORT_MAP" | awk '{print $2}')"
+PORT="$(lookup_app_port "$APP_NAME" "$PORTS_ENV")"
 
 if [[ -z "$PORT" ]]; then
-    echo "Unknown app: $APP_NAME (not found in app-port-map.ini)"
+    echo "Unknown app: $APP_NAME (not found in config/ports.env)"
     exit 1
 fi
 

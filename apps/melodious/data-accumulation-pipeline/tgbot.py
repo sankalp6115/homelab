@@ -4,7 +4,9 @@ from pathlib import Path
 from telethon import TelegramClient, events
 from dotenv import load_dotenv
 
-load_dotenv()
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 BASE_PATH = Path(__file__).parent
 DOWNLOAD_FOLDER = BASE_PATH / "downloads"

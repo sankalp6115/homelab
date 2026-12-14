@@ -1,4 +1,6 @@
 .env
+config/ports.env
+config/secrets.env
 .venv
 __pycache__
 .DS_Store
@@ -67,3 +69,6 @@ docker/docker
 legacy
 
 expt
+
+# Local TLS private key (never deploy via Git)
+/certificates/key.pem

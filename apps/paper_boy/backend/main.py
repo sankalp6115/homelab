@@ -8,10 +8,11 @@ from pathlib import Path
 from fastapi import FastAPI, WebSocket
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from dotenv import load_dotenv, find_dotenv
+from dotenv import load_dotenv
 
-ENV_FILE = Path(__file__).parent.parent / ".env"
-load_dotenv(dotenv_path=ENV_FILE)
+CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
+load_dotenv(CONFIG_DIR / "ports.env")
+load_dotenv(CONFIG_DIR / "secrets.env")
 
 try:
     from gotify import Gotify

@@ -14,10 +14,8 @@ run_control() {
     local cmd="$1"
     if command -v homelab >/dev/null 2>&1; then
         homelab "$cmd" 2>/dev/null || true
-    elif [[ -x "$HOME/system_scripts/control-layer/homelab-$cmd" ]]; then
-        "$HOME/system_scripts/control-layer/homelab-$cmd" 2>/dev/null || true
-    elif [[ -x "$HOME/system_scripts/control-layer/homelab" ]]; then
-        "$HOME/system_scripts/control-layer/homelab" "$cmd" 2>/dev/null || true
+    elif [[ -x "${HOMELAB_DIR:-$HOME/homelab}/ubuntu/control-layer/homelab.sh" ]]; then
+        "${HOMELAB_DIR:-$HOME/homelab}/ubuntu/control-layer/homelab.sh" "$cmd" 2>/dev/null || true
     fi
 }
 
