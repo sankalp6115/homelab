@@ -30,6 +30,13 @@ export class UIController {
         this.fileInput = document.getElementById('file-input');
         this.trackTitle = document.getElementById('track-title');
         this.trackArtist = document.getElementById('track-artist');
+        this.prevBtn = document.getElementById('btn-prev-track');
+        this.nextBtn = document.getElementById('btn-next-track');
+        this.loopBtn = document.getElementById('btn-loop-mode');
+        this.playlistWrap = document.getElementById('playlist-queue-wrap');
+        this.playlistEl = document.getElementById('playlist-queue');
+        this.playlistCount = document.getElementById('playlist-count');
+        this.playerCard = document.querySelector('.player-card');
 
         // Collapsed state tracking per plugin ID (all open by default)
         this.collapsedPlugins = new Set();
@@ -105,19 +112,66 @@ export class UIController {
         });
 
         this.fileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file && this.callbacks.onPlayFile) {
-                this.callbacks.onPlayFile(file);
-                this.trackTitle.textContent = file.name.replace(/\.[^/.]+$/, "");
-                this.trackArtist.textContent = "Custom Local Audio";
+            if (e.target.files && e.target.files.length > 0 && this.callbacks.onFilesSelected) {
+                this.callbacks.onFilesSelected(e.target.files);
+                e.target.value = ''; // allow re-selecting same files
+            }
+        });
+
+        if (this.prevBtn) {
+            this.prevBtn.addEventListener('click', () => {
+                if (this.callbacks.onPrevTrack) this.callbacks.onPrevTrack();
+            });
+        }
+
+        if (this.nextBtn) {
+            this.nextBtn.addEventListener('click', () => {
+                if (this.callbacks.onNextTrack) this.callbacks.onNextTrack();
+            });
+        }
+
+        if (this.loopBtn) {
+            this.loopBtn.addEventListener('click', () => {
+                if (this.callbacks.onCycleLoop) this.callbacks.onCycleLoop();
+            });
+        }
+
+        // Drag & drop audio files onto the player card
+        if (this.playerCard) {
+            ['dragenter', 'dragover'].forEach(evt => {
+                this.playerCard.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    this.playerCard.classList.add('drag-over');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                this.playerCard.addEventListener(evt, (e) => {
+                    e.preventDefault();
+                    this.playerCard.classList.remove('drag-over');
+                });
+            });
+            this.playerCard.addEventListener('drop', (e) => {
+                if (e.dataTransfer?.files?.length && this.callbacks.onFilesSelected) {
+                    this.callbacks.onFilesSelected(e.dataTransfer.files);
+                }
+            });
+        }
+
+        // Keyboard shortcuts: Space = Play/Pause, B = A/B Bypass
+        window.addEventListener('keydown', (e) => {
+            const tag = document.activeElement?.tagName;
+            if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (this.callbacks.onTogglePlay) this.callbacks.onTogglePlay();
+            } else if (e.key === 'b' || e.key === 'B') {
+                this.globalBypassBtn.click();
             }
         });
 
         document.getElementById('btn-load-demo').addEventListener('click', () => {
             if (this.callbacks.onPlayDemo) {
                 this.callbacks.onPlayDemo();
-                this.trackTitle.textContent = "Cybernetic Horizon (Procedural 3D Synth)";
-                this.trackArtist.textContent = "Synthesized in Web Audio API";
             }
         });
 
@@ -158,44 +212,55 @@ export class UIController {
     _setupPresets() {
         const presets = {
             'orbit8d': {
-                name: '🌀 8D Binaural Orbit (Headphone Masterpiece)',
+                name: '🌀 YouTube 8D Classic (Warm Binaural Orbit)',
                 plugins: [
-                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 4.0, midPresence: 1.0, airShimmer: 4.5 } },
-                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'orbit', orbitSpeed: 0.28, radius: 2.8, elevationRange: 1.2, stereoSpread: 0.75 } },
-                    { id: 'reverb', enabled: true, wetDry: 0.35, params: { decayTime: 2.5, preDelay: 30, damping: 8000, roomSize: 1.1 } },
-                    { id: 'delay', enabled: false, wetDry: 0.25, params: { timeLeft: 350, timeRight: 500, feedback: 0.4, damping: 4500 } },
-                    { id: 'pitch', enabled: false, wetDry: 0.5, params: { mode: 'chorus', chorusDepth: 8, chorusRate: 0.8 } },
-                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -16, ratio: 3.5, makeup: 1.25 } }
+                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 3.5, midPresence: 1.0, airShimmer: 4.0 } },
+                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'orbit', orbitSpeed: 0.12, radius: 2.2, elevationRange: 0.8, stereoSpread: 1.05, bassAnchorFreq: 120 } },
+                    { id: 'reverb', enabled: true, wetDry: 0.34, params: { decayTime: 2.6, preDelay: 28, lowCut: 180, damping: 7200, roomSize: 1.1 } },
+                    { id: 'delay', enabled: false, wetDry: 0.20, params: { timeLeft: 350, timeRight: 500, feedback: 0.35, damping: 4500 } },
+                    { id: 'pitch', enabled: false, wetDry: 0.35, params: { mode: 'chorus', chorusDepth: 6, chorusRate: 0.5 } },
+                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -16, ratio: 3.0, makeup: 1.2 } }
+                ]
+            },
+            'ambient_drift': {
+                name: '🌌 Ambient 3D Drift (Lush Concert Hall)',
+                plugins: [
+                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 3.0, midPresence: 0.5, airShimmer: 4.5 } },
+                    { id: 'pitch', enabled: true, wetDry: 0.30, params: { mode: 'chorus', chorusDepth: 7, chorusRate: 0.4, pitchSemitones: 0, fineTune: 0 } },
+                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'ambient_drift', orbitSpeed: 0.09, radius: 2.6, elevationRange: 1.4, stereoSpread: 1.2, bassAnchorFreq: 130 } },
+                    { id: 'delay', enabled: true, wetDry: 0.22, params: { timeLeft: 420, timeRight: 580, feedback: 0.40, damping: 4000 } },
+                    { id: 'reverb', enabled: true, wetDry: 0.45, params: { decayTime: 4.2, preDelay: 40, lowCut: 200, damping: 6200, roomSize: 1.6 } },
+                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -18, ratio: 3.2, makeup: 1.25 } }
                 ]
             },
             'cathedral': {
                 name: '🏛️ Cathedral in the Cosmos (Deep 3D Space)',
                 plugins: [
-                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'spiral', orbitSpeed: 0.22, radius: 3.5, elevationRange: 2.5, stereoSpread: 0.9 } },
-                    { id: 'delay', enabled: true, wetDry: 0.35, params: { timeLeft: 450, timeRight: 600, feedback: 0.55, damping: 3800 } },
-                    { id: 'reverb', enabled: true, wetDry: 0.55, params: { decayTime: 4.8, preDelay: 45, damping: 6500, roomSize: 1.8 } },
                     { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 3.0, midPresence: 0.5, airShimmer: 5.0 } },
-                    { id: 'pitch', enabled: false, wetDry: 0.5, params: { mode: 'chorus', chorusDepth: 8, chorusRate: 0.8 } },
-                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -18, ratio: 4.0, makeup: 1.35 } }
+                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'spiral', orbitSpeed: 0.14, radius: 3.0, elevationRange: 2.2, stereoSpread: 1.15, bassAnchorFreq: 120 } },
+                    { id: 'delay', enabled: true, wetDry: 0.28, params: { timeLeft: 450, timeRight: 620, feedback: 0.48, damping: 3800 } },
+                    { id: 'reverb', enabled: true, wetDry: 0.50, params: { decayTime: 5.0, preDelay: 45, lowCut: 220, damping: 5800, roomSize: 1.8 } },
+                    { id: 'pitch', enabled: false, wetDry: 0.4, params: { mode: 'chorus', chorusDepth: 8, chorusRate: 0.6 } },
+                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -18, ratio: 3.5, makeup: 1.3 } }
                 ]
             },
             'cyberpunk': {
-                name: '⚡ Cyberpunk Dimensional Echoes (Chorus + Pitch)',
+                name: '⚡ Cyberpunk Dimensional Echoes (Chorus + Ping-Pong)',
                 plugins: [
-                    { id: 'pitch', enabled: true, wetDry: 0.65, params: { mode: 'chorus', chorusDepth: 14, chorusRate: 0.65, pitchSemitones: 0, fineTune: 0 } },
-                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 6.0, midPresence: 2.0, airShimmer: 3.5 } },
-                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'figure8', orbitSpeed: 0.45, radius: 2.5, elevationRange: 1.5, stereoSpread: 0.85 } },
-                    { id: 'delay', enabled: true, wetDry: 0.40, params: { timeLeft: 250, timeRight: 375, feedback: 0.50, damping: 5500 } },
-                    { id: 'reverb', enabled: true, wetDry: 0.28, params: { decayTime: 2.0, preDelay: 15, damping: 9000, roomSize: 1.0 } },
-                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -14, ratio: 4.0, makeup: 1.3 } }
+                    { id: 'pitch', enabled: true, wetDry: 0.45, params: { mode: 'chorus', chorusDepth: 11, chorusRate: 0.65, pitchSemitones: 0, fineTune: 0 } },
+                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 5.0, midPresence: 1.5, airShimmer: 3.5 } },
+                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'figure8', orbitSpeed: 0.20, radius: 2.2, elevationRange: 1.2, stereoSpread: 1.1, bassAnchorFreq: 110 } },
+                    { id: 'delay', enabled: true, wetDry: 0.34, params: { timeLeft: 250, timeRight: 375, feedback: 0.45, damping: 5200 } },
+                    { id: 'reverb', enabled: true, wetDry: 0.28, params: { decayTime: 2.2, preDelay: 18, lowCut: 180, damping: 8500, roomSize: 1.0 } },
+                    { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -15, ratio: 3.8, makeup: 1.25 } }
                 ]
             },
             'vertical_flyover': {
                 name: '🚀 Floor-to-Ceiling 3D Flyover (Top <-> Bottom)',
                 plugins: [
-                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 4.0, midPresence: 1.0, airShimmer: 6.0 } },
-                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'elevation_sweep', orbitSpeed: 0.4, radius: 2.2, elevationRange: 3.2, stereoSpread: 0.7 } },
-                    { id: 'reverb', enabled: true, wetDry: 0.38, params: { decayTime: 3.2, preDelay: 20, damping: 8500, roomSize: 1.3 } },
+                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 3.5, midPresence: 1.0, airShimmer: 5.5 } },
+                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'elevation_sweep', orbitSpeed: 0.16, radius: 2.0, elevationRange: 2.8, stereoSpread: 0.95, bassAnchorFreq: 120 } },
+                    { id: 'reverb', enabled: true, wetDry: 0.35, params: { decayTime: 3.0, preDelay: 22, lowCut: 180, damping: 8200, roomSize: 1.3 } },
                     { id: 'delay', enabled: false, wetDry: 0.2, params: { timeLeft: 300, timeRight: 400, feedback: 0.3, damping: 5000 } },
                     { id: 'pitch', enabled: false, wetDry: 0.5, params: { mode: 'pitch', pitchSemitones: 0, fineTune: 0 } },
                     { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -15, ratio: 3.2, makeup: 1.2 } }
@@ -204,11 +269,11 @@ export class UIController {
             'studio_polish': {
                 name: '🎧 Subtle Audiophile Studio Polish (Natural Width)',
                 plugins: [
-                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 2.5, midPresence: 0.5, airShimmer: 3.0 } },
-                    { id: 'reverb', enabled: true, wetDry: 0.20, params: { decayTime: 1.4, preDelay: 20, damping: 11000, roomSize: 0.8 } },
-                    { id: 'spatial3d', enabled: true, wetDry: 1.0, params: { mode: 'orbit', orbitSpeed: 0.12, radius: 1.8, elevationRange: 0.4, stereoSpread: 0.6 } },
-                    { id: 'delay', enabled: false, wetDry: 0.15, params: { timeLeft: 200, timeRight: 300, feedback: 0.2, damping: 6000 } },
-                    { id: 'pitch', enabled: false, wetDry: 0.3, params: { mode: 'chorus', chorusDepth: 5, chorusRate: 0.4 } },
+                    { id: 'toneshape', enabled: true, wetDry: 1.0, params: { subBoost: 2.0, midPresence: 0.5, airShimmer: 2.5 } },
+                    { id: 'spatial3d', enabled: true, wetDry: 0.75, params: { mode: 'orbit', orbitSpeed: 0.06, radius: 1.7, elevationRange: 0.3, stereoSpread: 0.85, bassAnchorFreq: 140 } },
+                    { id: 'reverb', enabled: true, wetDry: 0.18, params: { decayTime: 1.3, preDelay: 20, lowCut: 200, damping: 10500, roomSize: 0.8 } },
+                    { id: 'delay', enabled: false, wetDry: 0.12, params: { timeLeft: 200, timeRight: 300, feedback: 0.2, damping: 6000 } },
+                    { id: 'pitch', enabled: false, wetDry: 0.25, params: { mode: 'chorus', chorusDepth: 5, chorusRate: 0.4 } },
                     { id: 'dynamics', enabled: true, wetDry: 1.0, params: { threshold: -18, ratio: 2.5, makeup: 1.15 } }
                 ]
             }
@@ -434,6 +499,52 @@ export class UIController {
             </span>
             ${i < items.length - 1 ? '<span class="flow-arrow">→</span>' : ''}
         `).join('');
+    }
+
+    updateTrackMetadata(title, artist) {
+        if (this.trackTitle) this.trackTitle.textContent = title;
+        if (this.trackArtist) this.trackArtist.textContent = artist;
+    }
+
+    updateLoopMode(loopMode) {
+        if (!this.loopBtn) return;
+        const labels = {
+            all: '⟳ Loop All',
+            one: '🔂 Loop One',
+            off: '➡ No Loop'
+        };
+        this.loopBtn.textContent = labels[loopMode] || '⟳ Loop All';
+    }
+
+    updateQueue(queue, currentIndex) {
+        const hasQueue = queue && queue.length > 0;
+        if (this.prevBtn) this.prevBtn.disabled = !hasQueue;
+        if (this.nextBtn) this.nextBtn.disabled = !hasQueue;
+
+        if (!this.playlistWrap || !this.playlistEl) return;
+        if (!hasQueue) {
+            this.playlistWrap.style.display = 'none';
+            return;
+        }
+
+        this.playlistWrap.style.display = 'block';
+        if (this.playlistCount) {
+            this.playlistCount.textContent = `${queue.length} track${queue.length === 1 ? '' : 's'}`;
+        }
+
+        this.playlistEl.innerHTML = '';
+        queue.forEach((track, idx) => {
+            const li = document.createElement('li');
+            li.className = `playlist-item ${idx === currentIndex ? 'active' : ''}`;
+            li.innerHTML = `
+                <span class="playlist-item-name">${idx + 1}. ${track.name}</span>
+                <span>${idx === currentIndex ? '▶' : ''}</span>
+            `;
+            li.addEventListener('click', () => {
+                if (this.callbacks.onSelectTrack) this.callbacks.onSelectTrack(idx);
+            });
+            this.playlistEl.appendChild(li);
+        });
     }
 
     updatePlayerState(isPlaying, currentTime, duration) {

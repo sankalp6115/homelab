@@ -101,13 +101,15 @@
                         <input type="range" id="track-progress" class="scrubber" min="0" max="100" value="0" step="0.1">
                         <div class="time-readout">
                             <span id="time-display">0:00 / 0:32</span>
-                            <span class="loop-badge">⟳ Seamless Loop</span>
+                            <button id="btn-loop-mode" class="loop-badge-btn" title="Cycle Loop Mode (Loop All / Loop One / Off)">⟳ Loop All</button>
                         </div>
                     </div>
 
                     <!-- Transport Buttons -->
                     <div class="transport-controls">
+                        <button id="btn-prev-track" class="btn-transport" title="Previous Track" disabled>⏮</button>
                         <button id="btn-play-pause" class="btn-play">▶ PLAY</button>
+                        <button id="btn-next-track" class="btn-transport" title="Next Track" disabled>⏭</button>
                         
                         <div class="volume-wrap">
                             <span class="vol-icon">🔊</span>
@@ -117,11 +119,20 @@
 
                     <!-- Audio Sources -->
                     <div class="source-picker-row">
-                        <button id="btn-load-demo" class="btn-secondary">↺ Reset Demo Song</button>
-                        <label class="btn-upload">
-                            📁 Load Your Music (MP3 / WAV)
-                            <input type="file" id="file-input" accept="audio/*" style="display:none;">
+                        <button id="btn-load-demo" class="btn-secondary">↺ Demo Song</button>
+                        <label class="btn-upload" title="Select one or more audio files, or drag & drop anywhere here">
+                            📁 Add Music (MP3 / WAV / FLAC)
+                            <input type="file" id="file-input" accept="audio/*" multiple style="display:none;">
                         </label>
+                    </div>
+
+                    <!-- Playlist Queue -->
+                    <div id="playlist-queue-wrap" class="playlist-queue-wrap" style="display: none;">
+                        <div class="playlist-header">
+                            <span>PLAYLIST QUEUE</span>
+                            <span id="playlist-count" class="playlist-count">0 tracks</span>
+                        </div>
+                        <ul id="playlist-queue" class="playlist-queue"></ul>
                     </div>
                 </div>
             </section>

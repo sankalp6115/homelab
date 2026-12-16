@@ -543,8 +543,44 @@ body {
     color: var(--text-muted);
 }
 
-.loop-badge {
+.loop-badge-btn {
+    background: transparent;
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-family: var(--font-mono);
+    font-size: 10px;
     color: var(--cyan);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.loop-badge-btn:hover {
+    background: rgba(0, 240, 255, 0.12);
+    border-color: var(--cyan);
+}
+
+.btn-transport {
+    padding: 10px 12px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border: 1px solid var(--border-focus);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    line-height: 1;
+}
+
+.btn-transport:hover:not(:disabled) {
+    background: var(--bg-card-hover);
+    border-color: var(--cyan);
+    color: var(--cyan);
+}
+
+.btn-transport:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
 }
 
 /* Transport Controls */
@@ -646,6 +682,73 @@ body {
     background: var(--bg-card-hover);
     color: var(--text-primary);
     border-color: var(--cyan);
+}
+
+/* Playlist Queue & Drag-Drop */
+.player-card.drag-over {
+    border-color: var(--cyan);
+    box-shadow: 0 0 24px var(--cyan-glow);
+}
+
+.playlist-queue-wrap {
+    margin-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 10px;
+}
+
+.playlist-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+}
+
+.playlist-queue {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 150px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.playlist-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    border: 1px solid transparent;
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.playlist-item:hover {
+    background: var(--bg-card-hover);
+    color: var(--text-primary);
+}
+
+.playlist-item.active {
+    border-color: var(--cyan);
+    background: rgba(0, 240, 255, 0.08);
+    color: var(--cyan);
+    font-weight: 600;
+}
+
+.playlist-item-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* Right Panel: Rack Card */

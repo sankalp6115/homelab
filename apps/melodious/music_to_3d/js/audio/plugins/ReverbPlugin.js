@@ -2,27 +2,33 @@ import { BaseAudioPlugin } from '../BaseAudioPlugin.js';
 
 /**
  * ReverbPlugin - Algorithmic Procedural Impulse Response Spatial Convolver
- * 
- * Synthesizes high-fidelity binaural room impulse responses on-the-fly:
- * - Early reflection cluster (psychoacoustic cues for room boundary & ceiling)
- * - Exponentially decaying late diffuse tail with stereo decorrelation
- * - Frequency-dependent acoustic absorption (high-frequency damping)
- * - True pre-delay modeling
+ *
+ * Synthesizes lush, studio-grade binaural room impulse responses on-the-fly:
+ * - High-pass low-cut filter before reverb (prevents bass/kick muddiness)
+ * - Smooth bloom attack on the diffuse tail (avoids grainy/slappy transients)
+ * - Gaussian-approximated stereo-decorrelated noise tail with progressive HF damping
+ * - RMS-calibrated normalization for consistent, enveloping acoustic energy
  */
 export class ReverbPlugin extends BaseAudioPlugin {
     constructor(audioCtx, id = 'reverb', name = '3D Spatial Acoustic Reverb') {
         super(audioCtx, id, name, 'Acoustics');
 
-        this.convolver = this.ctx.createConvolver();
-        this.preDelayNode = this.ctx.createDelay(1.0);
-        this.dampingFilter = this.ctx.createBiquadFilter();
+        this.lowCutFilter = this.ctx.createBiquadFilter();
+        this.lowCutFilter.type = 'highpass';
+        this.lowCutFilter.frequency.value = 180;
+        this.lowCutFilter.Q.value = 0.707;
 
+        this.preDelayNode = this.ctx.createDelay(1.0);
+        this.convolver = this.ctx.createConvolver();
+
+        this.dampingFilter = this.ctx.createBiquadFilter();
         this.dampingFilter.type = 'lowpass';
-        this.dampingFilter.frequency.value = 8000;
+        this.dampingFilter.frequency.value = 7500;
         this.dampingFilter.Q.value = 0.7;
 
-        // Routing: effectInput -> preDelay -> convolver -> dampingFilter -> effectOutput
-        this.effectInput.connect(this.preDelayNode);
+        // Routing: effectInput -> lowCutFilter -> preDelay -> convolver -> dampingFilter -> effectOutput
+        this.effectInput.connect(this.lowCutFilter);
+        this.lowCutFilter.connect(this.preDelayNode);
         this.preDelayNode.connect(this.convolver);
         this.convolver.connect(this.dampingFilter);
         this.dampingFilter.connect(this.effectOutput);
@@ -33,7 +39,7 @@ export class ReverbPlugin extends BaseAudioPlugin {
             min: 0.3,
             max: 8.0,
             step: 0.1,
-            defaultValue: 2.8,
+            defaultValue: 2.6,
             unit: 's'
         });
 
@@ -42,8 +48,17 @@ export class ReverbPlugin extends BaseAudioPlugin {
             min: 0,
             max: 120,
             step: 1,
-            defaultValue: 25,
+            defaultValue: 28,
             unit: 'ms'
+        });
+
+        this.registerParam('lowCut', {
+            name: 'Bass Low-Cut (Clarity)',
+            min: 60,
+            max: 500,
+            step: 10,
+            defaultValue: 180,
+            unit: 'Hz'
         });
 
         this.registerParam('damping', {
@@ -51,7 +66,7 @@ export class ReverbPlugin extends BaseAudioPlugin {
             min: 1000,
             max: 18000,
             step: 200,
-            defaultValue: 7500,
+            defaultValue: 7200,
             unit: 'Hz'
         });
 
@@ -60,14 +75,13 @@ export class ReverbPlugin extends BaseAudioPlugin {
             min: 0.2,
             max: 2.0,
             step: 0.1,
-            defaultValue: 1.0,
+            defaultValue: 1.1,
             unit: 'x'
         });
 
-        // Set default wet/dry blend (40% wet for immersive 3D music)
-        this.setWetDry(0.40);
+        // Default wet/dry blend
+        this.setWetDry(0.32);
 
-        // Generate initial impulse
         this._regenerateImpulseResponse();
         this._updatePreDelay();
     }
@@ -75,10 +89,11 @@ export class ReverbPlugin extends BaseAudioPlugin {
     onParamChange(key, value, rampTime) {
         if (key === 'damping') {
             this.dampingFilter.frequency.setTargetAtTime(value, this.ctx.currentTime, rampTime);
+        } else if (key === 'lowCut') {
+            this.lowCutFilter.frequency.setTargetAtTime(value, this.ctx.currentTime, rampTime);
         } else if (key === 'preDelay') {
             this._updatePreDelay();
         } else if (key === 'decayTime' || key === 'roomSize') {
-            // Debounce impulse regeneration to avoid CPU stutter during rapid slider dragging
             if (this._debounceTimer) clearTimeout(this._debounceTimer);
             this._debounceTimer = setTimeout(() => {
                 this._regenerateImpulseResponse();
@@ -92,76 +107,63 @@ export class ReverbPlugin extends BaseAudioPlugin {
     }
 
     /**
-     * Synthesizes a pristine, stereo-decorrelated, decaying impulse response buffer
+     * Synthesizes a smooth, stereo-decorrelated, RMS-calibrated room impulse response
      */
     _regenerateImpulseResponse() {
         const sampleRate = this.ctx.sampleRate;
-        const decayTime = Math.max(0.1, this.params.decayTime * this.params.roomSize);
+        const decayTime = Math.max(0.2, this.params.decayTime * this.params.roomSize);
         const length = Math.floor(sampleRate * decayTime);
         const impulseBuffer = this.ctx.createBuffer(2, length, sampleRate);
 
         const leftChannel = impulseBuffer.getChannelData(0);
         const rightChannel = impulseBuffer.getChannelData(1);
 
-        // Early reflection taps (psychoacoustic room geometry reflections)
-        const numEarlyReflections = Math.floor(18 * this.params.roomSize);
-        const earlyTaps = [];
+        // Early reflection taps (warm stereo room boundary cues, kept subtle)
+        const numEarlyReflections = Math.floor(14 * this.params.roomSize);
         for (let i = 0; i < numEarlyReflections; i++) {
-            earlyTaps.push({
-                time: (0.005 + Math.random() * 0.08) * this.params.roomSize,
-                gainL: (Math.random() * 2 - 1) * Math.exp(-i * 0.18),
-                gainR: (Math.random() * 2 - 1) * Math.exp(-i * 0.18)
-            });
-        }
-
-        // Apply early reflection spikes
-        for (const tap of earlyTaps) {
-            const sampleIdx = Math.floor(tap.time * sampleRate);
+            const tapTime = (0.008 + Math.random() * 0.065) * this.params.roomSize;
+            const sampleIdx = Math.floor(tapTime * sampleRate);
             if (sampleIdx < length) {
-                leftChannel[sampleIdx] += tap.gainL * 0.6;
-                rightChannel[sampleIdx] += tap.gainR * 0.6;
+                const env = Math.exp(-i * 0.22) * 0.22;
+                leftChannel[sampleIdx] += (Math.random() * 2 - 1) * env;
+                rightChannel[sampleIdx] += (Math.random() * 2 - 1) * env;
             }
         }
 
-        // Exponential decay envelope constant: e^(-t / tau)
-        // RT60 means energy drops by -60dB (factor of 0.001) at decayTime
-        const tau = decayTime / 6.91; // ln(1000) approx 6.908
-
-        // Lowpass damping filter simulation state variables
+        const tau = decayTime / 6.91;
+        const bloomSamples = Math.max(1, Math.floor(0.028 * sampleRate)); // 28ms smooth bloom
         let lastSampleL = 0;
         let lastSampleR = 0;
         const dampingFactor = Math.min(0.92, Math.max(0.05, 1 - (this.params.damping / 22050)));
 
+        let energySum = 0;
+
         for (let i = 0; i < length; i++) {
             const t = i / sampleRate;
-            const envelope = Math.exp(-t / tau);
+            const bloom = i < bloomSamples ? (i / bloomSamples) : 1.0;
+            const envelope = Math.exp(-t / tau) * bloom;
 
-            // Gaussian/uniform noise with independent random distribution for true stereo width
-            const rawL = (Math.random() * 2 - 1) * envelope;
-            const rawR = (Math.random() * 2 - 1) * envelope;
+            // Triangular/Gaussian-like noise (smoother than uniform white noise)
+            const noiseL = ((Math.random() - Math.random())) * envelope;
+            const noiseR = ((Math.random() - Math.random())) * envelope;
 
-            // Progressive one-pole low-pass filter to simulate higher frequencies decaying faster
-            lastSampleL = (1 - dampingFactor) * rawL + dampingFactor * lastSampleL;
-            lastSampleR = (1 - dampingFactor) * rawR + dampingFactor * lastSampleR;
+            lastSampleL = (1 - dampingFactor) * noiseL + dampingFactor * lastSampleL;
+            lastSampleR = (1 - dampingFactor) * noiseR + dampingFactor * lastSampleR;
 
             leftChannel[i] += lastSampleL;
             rightChannel[i] += lastSampleR;
+
+            energySum += leftChannel[i] * leftChannel[i] + rightChannel[i] * rightChannel[i];
         }
 
-        // Normalize buffer to avoid clipping or excessive gain spikes
-        let maxPeak = 0;
-        for (let i = 0; i < length; i++) {
-            const absL = Math.abs(leftChannel[i]);
-            const absR = Math.abs(rightChannel[i]);
-            if (absL > maxPeak) maxPeak = absL;
-            if (absR > maxPeak) maxPeak = absR;
-        }
-
-        if (maxPeak > 0) {
-            const normGain = 0.85 / maxPeak;
+        // RMS-calibrated normalization so reverb level stays consistent regardless of decay/peaks
+        const rms = Math.sqrt(energySum / (length * 2));
+        if (rms > 0) {
+            const targetRms = 0.065;
+            const normGain = Math.min(4.0, targetRms / rms);
             for (let i = 0; i < length; i++) {
-                leftChannel[i] *= normGain;
-                rightChannel[i] *= normGain;
+                leftChannel[i] = Math.max(-1, Math.min(1, leftChannel[i] * normGain));
+                rightChannel[i] = Math.max(-1, Math.min(1, rightChannel[i] * normGain));
             }
         }
 
@@ -171,9 +173,9 @@ export class ReverbPlugin extends BaseAudioPlugin {
     destroy() {
         if (this._debounceTimer) clearTimeout(this._debounceTimer);
         super.destroy();
+        this.lowCutFilter.disconnect();
         this.preDelayNode.disconnect();
         this.convolver.disconnect();
         this.dampingFilter.disconnect();
     }
 }
-

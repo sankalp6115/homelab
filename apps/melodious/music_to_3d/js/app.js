@@ -18,8 +18,20 @@ class App {
         this.masterGain = null;
 
         // Player state
+        this.sourceMode = 'demo'; // 'demo' | 'file'
         this.audioBuffer = null;
         this.sourceNode = null;
+
+        // Streaming HTMLAudioElement for user files (instant playback, no full-file decode wait)
+        this.audioEl = new Audio();
+        this.audioEl.crossOrigin = 'anonymous';
+        this.mediaElementSource = null;
+
+        // Playlist queue for user files
+        this.queue = []; // Array of { name, url, file }
+        this.currentIndex = -1;
+        this.loopMode = 'all'; // 'all' | 'one' | 'off'
+
         this.isPlaying = false;
         this.startTime = 0;
         this.pauseOffset = 0;
@@ -29,7 +41,6 @@ class App {
     }
 
     async init() {
-        // Initialize Web Audio Context (AudioContext starts suspended until user interaction)
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         this.ctx = new AudioContextClass({
             latencyHint: 'interactive'
@@ -54,7 +65,7 @@ class App {
         this.plugins.pitch = new PitchModulatorPlugin(this.ctx, 'pitch', 'Pitch Shifter & Dimensional Chorus');
         this.plugins.dynamics = new DynamicsGluePlugin(this.ctx, 'dynamics', 'Mastering Dynamics Glue');
 
-        // Add plugins to rack in initial studio-standard order:
+        // Studio-standard signal chain:
         // [Tone EQ] -> [Pitch Mod] -> [3D Spatial Orbit] -> [Ping-Pong Delay] -> [Reverb] -> [Dynamics Glue]
         this.rack.addPlugin(this.plugins.toneshape);
         this.rack.addPlugin(this.plugins.pitch);
@@ -62,6 +73,12 @@ class App {
         this.rack.addPlugin(this.plugins.delay);
         this.rack.addPlugin(this.plugins.reverb);
         this.rack.addPlugin(this.plugins.dynamics);
+
+        // Connect HTMLAudioElement source into the rack
+        this.mediaElementSource = this.ctx.createMediaElementSource(this.audioEl);
+        this.mediaElementSource.connect(this.rack.rackInput);
+
+        this._setupAudioElementEvents();
 
         // Wire rack to master output and visualizer
         this.rack.connect(this.masterGain);
@@ -78,11 +95,15 @@ class App {
             rack: this.rack,
             plugins: this.plugins,
             radarCanvas: canvas,
-            onPlayDemo: () => this.loadDemoTrack(),
-            onPlayFile: (file) => this.loadUserFile(file),
+            onPlayDemo: () => this.loadDemoTrack(true),
+            onFilesSelected: (files) => this.addFilesToQueue(files),
             onTogglePlay: () => this.togglePlay(),
             onSeek: (percent) => this.seek(percent),
-            onVolume: (val) => { this.masterGain.gain.value = val; }
+            onVolume: (val) => { this.masterGain.gain.value = val; },
+            onPrevTrack: () => this.prevTrack(),
+            onNextTrack: () => this.nextTrack(),
+            onSelectTrack: (idx) => this.playTrackAt(idx),
+            onCycleLoop: () => this.cycleLoopMode()
         });
 
         // Automatically synthesize and prepare demo song
@@ -91,6 +112,34 @@ class App {
         // Start playback progress loop
         this._updateProgress = this._updateProgress.bind(this);
         requestAnimationFrame(this._updateProgress);
+    }
+
+    _setupAudioElementEvents() {
+        this.audioEl.addEventListener('loadedmetadata', () => {
+            if (this.sourceMode === 'file') {
+                this.duration = Number.isFinite(this.audioEl.duration) ? this.audioEl.duration : 0;
+                this.ui.updatePlayerState(this.isPlaying, this.audioEl.currentTime, this.duration);
+            }
+        });
+
+        this.audioEl.addEventListener('ended', () => {
+            if (this.sourceMode !== 'file') return;
+            if (this.loopMode === 'one') {
+                this.audioEl.currentTime = 0;
+                this.audioEl.play();
+            } else if (this.queue.length > 1 || this.loopMode === 'all') {
+                const isLast = this.currentIndex >= this.queue.length - 1;
+                if (isLast && this.loopMode === 'off') {
+                    this.isPlaying = false;
+                    this.ui.updatePlayerState(false, this.duration, this.duration);
+                } else {
+                    this.nextTrack();
+                }
+            } else {
+                this.isPlaying = false;
+                this.ui.updatePlayerState(false, 0, this.duration);
+            }
+        });
     }
 
     async _ensureContextRunning() {
@@ -104,15 +153,22 @@ class App {
         if (loadingIndicator) loadingIndicator.style.display = 'flex';
 
         try {
-            // Synthesize pristine high-production demo song
-            this.audioBuffer = await DemoSongGenerator.generateDemoTrack(this.ctx);
+            this.pause();
+            this.sourceMode = 'demo';
+            this.currentIndex = -1;
+            this.ui.updateQueue(this.queue, this.currentIndex);
+            this.ui.updateTrackMetadata(
+                'Cybernetic Horizon (Procedural 3D Synth)',
+                'Synthesized in Web Audio API'
+            );
+
+            if (!this.audioBuffer) {
+                this.audioBuffer = await DemoSongGenerator.generateDemoTrack(this.ctx);
+            }
             this.duration = this.audioBuffer.duration;
             this.pauseOffset = 0;
 
-            if (this.isPlaying) {
-                this._stopSource();
-                this._startSource(0);
-            } else if (autoPlay) {
+            if (autoPlay) {
                 await this.play();
             } else {
                 this.ui.updatePlayerState(false, 0, this.duration);
@@ -124,25 +180,70 @@ class App {
         }
     }
 
-    async loadUserFile(file) {
-        const loadingIndicator = document.getElementById('loading-indicator');
-        if (loadingIndicator) loadingIndicator.style.display = 'flex';
+    addFilesToQueue(fileList) {
+        const files = Array.from(fileList).filter(f => f.type.startsWith('audio/') || /\.(mp3|wav|flac|ogg|m4a|aac|opus)$/i.test(f.name));
+        if (files.length === 0) return;
 
-        try {
-            const arrayBuffer = await file.arrayBuffer();
-            this.audioBuffer = await this.ctx.decodeAudioData(arrayBuffer);
-            this.duration = this.audioBuffer.duration;
-            this.pauseOffset = 0;
-
-            if (this.isPlaying) {
-                this._stopSource();
-            }
-            await this.play();
-        } catch (err) {
-            alert('Could not decode audio file: ' + err.message);
-        } finally {
-            if (loadingIndicator) loadingIndicator.style.display = 'none';
+        const firstNewIndex = this.queue.length;
+        for (const file of files) {
+            this.queue.push({
+                name: file.name.replace(/\.[^/.]+$/, ''),
+                url: URL.createObjectURL(file),
+                file
+            });
         }
+
+        // Start playing immediately if we were on the demo or nothing was playing
+        if (this.sourceMode === 'demo' || this.currentIndex === -1) {
+            this.playTrackAt(firstNewIndex);
+        } else {
+            this.ui.updateQueue(this.queue, this.currentIndex);
+        }
+    }
+
+    async playTrackAt(index) {
+        if (index < 0 || index >= this.queue.length) return;
+
+        this._stopDemoSource();
+        this.sourceMode = 'file';
+        this.currentIndex = index;
+
+        const track = this.queue[index];
+        this.audioEl.src = track.url;
+        this.audioEl.currentTime = 0;
+        this.pauseOffset = 0;
+        this.duration = 0;
+
+        this.ui.updateTrackMetadata(track.name, `Local Track ${index + 1} of ${this.queue.length}`);
+        this.ui.updateQueue(this.queue, this.currentIndex);
+
+        await this.play();
+    }
+
+    nextTrack() {
+        if (this.queue.length === 0) return;
+        const nextIdx = (this.currentIndex + 1) % this.queue.length;
+        this.playTrackAt(nextIdx);
+    }
+
+    prevTrack() {
+        if (this.queue.length === 0) return;
+        if (this.sourceMode === 'file' && this.audioEl.currentTime > 3) {
+            this.audioEl.currentTime = 0;
+            return;
+        }
+        const prevIdx = (this.currentIndex - 1 + this.queue.length) % this.queue.length;
+        this.playTrackAt(prevIdx);
+    }
+
+    cycleLoopMode() {
+        const modes = ['all', 'one', 'off'];
+        const next = modes[(modes.indexOf(this.loopMode) + 1) % modes.length];
+        this.loopMode = next;
+        if (this.sourceNode) {
+            this.sourceNode.loop = (this.loopMode !== 'off');
+        }
+        this.ui.updateLoopMode(this.loopMode);
     }
 
     async togglePlay() {
@@ -154,56 +255,78 @@ class App {
     }
 
     async play() {
-        if (!this.audioBuffer) return;
         await this._ensureContextRunning();
 
-        this._startSource(this.pauseOffset);
-        this.isPlaying = true;
-        this.startTime = this.ctx.currentTime - this.pauseOffset;
-        this.ui.updatePlayerState(true, this.pauseOffset, this.duration);
+        if (this.sourceMode === 'file') {
+            if (!this.audioEl.src) return;
+            await this.audioEl.play();
+            this.isPlaying = true;
+            this.ui.updatePlayerState(true, this.audioEl.currentTime, this.duration || this.audioEl.duration || 0);
+        } else {
+            if (!this.audioBuffer) return;
+            this._startDemoSource(this.pauseOffset);
+            this.isPlaying = true;
+            this.startTime = this.ctx.currentTime - this.pauseOffset;
+            this.ui.updatePlayerState(true, this.pauseOffset, this.duration);
+        }
     }
 
     pause() {
         if (!this.isPlaying) return;
-        this.pauseOffset = this.getCurrentTime();
-        this._stopSource();
+
+        if (this.sourceMode === 'file') {
+            this.audioEl.pause();
+            this.pauseOffset = this.audioEl.currentTime;
+        } else {
+            this.pauseOffset = this.getCurrentTime();
+            this._stopDemoSource();
+        }
+
         this.isPlaying = false;
         this.ui.updatePlayerState(false, this.pauseOffset, this.duration);
     }
 
     seek(percent) {
-        if (!this.duration) return;
-        const targetTime = (percent / 100) * this.duration;
+        const dur = this.sourceMode === 'file' ? (this.audioEl.duration || this.duration) : this.duration;
+        if (!dur) return;
+        const targetTime = (percent / 100) * dur;
         this.pauseOffset = targetTime;
 
-        if (this.isPlaying) {
-            this._stopSource();
-            this._startSource(targetTime);
-            this.startTime = this.ctx.currentTime - targetTime;
+        if (this.sourceMode === 'file') {
+            this.audioEl.currentTime = targetTime;
+            this.ui.updatePlayerState(this.isPlaying, targetTime, dur);
         } else {
-            this.ui.updatePlayerState(false, targetTime, this.duration);
+            if (this.isPlaying) {
+                this._stopDemoSource();
+                this._startDemoSource(targetTime);
+                this.startTime = this.ctx.currentTime - targetTime;
+            } else {
+                this.ui.updatePlayerState(false, targetTime, dur);
+            }
         }
     }
 
     getCurrentTime() {
+        if (this.sourceMode === 'file') {
+            return this.audioEl.currentTime || 0;
+        }
         if (!this.isPlaying) return this.pauseOffset;
         const elapsed = this.ctx.currentTime - this.startTime;
-        return elapsed % this.duration; // loop modulo
+        return this.duration > 0 ? (elapsed % this.duration) : 0;
     }
 
-    _startSource(offset) {
+    _startDemoSource(offset) {
+        this._stopDemoSource();
         this.sourceNode = this.ctx.createBufferSource();
         this.sourceNode.buffer = this.audioBuffer;
-        this.sourceNode.loop = true;
-
-        // Connect source into the plugin rack input
+        this.sourceNode.loop = (this.loopMode !== 'off');
         this.sourceNode.connect(this.rack.rackInput);
 
         const safeOffset = Math.max(0, Math.min(offset, this.duration));
         this.sourceNode.start(0, safeOffset);
     }
 
-    _stopSource() {
+    _stopDemoSource() {
         if (this.sourceNode) {
             try {
                 this.sourceNode.stop();
@@ -214,16 +337,18 @@ class App {
     }
 
     _updateProgress() {
-        if (this.isPlaying && this.duration > 0) {
-            const cur = this.getCurrentTime();
-            this.ui.updatePlayerState(true, cur, this.duration);
+        if (this.isPlaying) {
+            const dur = this.sourceMode === 'file' ? (this.audioEl.duration || this.duration) : this.duration;
+            if (dur > 0) {
+                this.duration = dur;
+                const cur = this.getCurrentTime();
+                this.ui.updatePlayerState(true, cur, dur);
+            }
         }
         requestAnimationFrame(this._updateProgress);
     }
 }
 
-// Bootstrap on DOM ready
 window.addEventListener('DOMContentLoaded', () => {
     window.app = new App();
 });
-
