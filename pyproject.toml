@@ -20,6 +20,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "sqlalchemy>=2.1.4",
     "gotify",
+    "directorymap>=0.3.2",
 ]
 
 [project.scripts]

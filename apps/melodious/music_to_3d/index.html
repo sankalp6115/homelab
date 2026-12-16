@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AURA 3D // Pro Audio Spatial Enhancer & Plugin Rack</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="loading-indicator" class="loading-overlay" style="display: none;">
+        <div class="spinner"></div>
+        <div class="loading-text">Synthesizing High-Production Audio Engine...</div>
+    </div>
+
+    <div class="app-container">
+        <!-- Top Studio Bar -->
+        <header class="studio-header">
+            <div class="brand">
+                <div class="brand-logo">
+                    <span class="logo-orb"></span>
+                    <span class="logo-pulse"></span>
+                </div>
+                <div class="brand-text">
+                    <h1>AURA <span>3D</span></h1>
+                    <span class="brand-tag">PRO AUDIO SPATIAL ENHANCER & PLUGIN RACK</span>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <!-- Master A/B Comparison Button -->
+                <button id="btn-global-bypass" class="ab-compare-btn active-enhanced" title="Click to instantly compare 3D Enhanced Audio vs Raw Original Sound">
+                    <span class="status-dot active-dot"></span>
+                    <span class="ab-btn-text">3D ENHANCED (ACTIVE)</span>
+                </button>
+            </div>
+
+            <div class="header-right">
+                <div class="preset-selector-wrap">
+                    <label for="preset-select">PRESET:</label>
+                    <select id="preset-select" class="preset-dropdown"></select>
+                </div>
+            </div>
+        </header>
+
+        <!-- Mobile / Tablet Tab Switcher (Visible on <= 1024px) -->
+        <nav class="mobile-tabs-bar" aria-label="Mobile View Switcher">
+            <button id="tab-btn-player" class="tab-btn active" data-tab="player">
+                <span class="tab-icon">🎧</span>
+                <span class="tab-label">Radar & Player</span>
+            </button>
+            <button id="tab-btn-rack" class="tab-btn" data-tab="rack">
+                <span class="tab-icon">🎛️</span>
+                <span class="tab-label">Effect Rack (<span id="rack-count-badge">6</span>)</span>
+            </button>
+        </nav>
+
+        <!-- Main Workspace -->
+        <main class="studio-workspace">
+            <!-- Left Panel: 3D Radar + Player Controls -->
+            <section class="left-panel">
+                <!-- 3D Spatial Radar Display -->
+                <div class="panel-card radar-card">
+                    <div class="card-header">
+                        <h2>3D SPATIAL RADAR & BINAURAL FIELD</h2>
+                        <span class="headphone-badge">🎧 WEAR HEADPHONES</span>
+                    </div>
+                    <div class="radar-container">
+                        <canvas id="radar-canvas"></canvas>
+                    </div>
+                    <div class="radar-legend">
+                        <span class="legend-item"><span class="dot dot-l"></span> Left Channel</span>
+                        <span class="legend-item"><span class="dot dot-r"></span> Right Channel</span>
+                        <span class="legend-item"><span class="dot dot-c"></span> Listener (You)</span>
+                        <span class="legend-item"><span class="dot dot-h"></span> Elevation Vector</span>
+                    </div>
+                </div>
+
+                <!-- Music Player Console -->
+                <div class="panel-card player-card">
+                    <div class="card-header">
+                        <h2>AUDIO TRANSPORT</h2>
+                        <span class="engine-badge">WEB AUDIO API 44.1kHz</span>
+                    </div>
+
+                    <div class="track-info">
+                        <div class="track-vinyl">
+                            <div class="vinyl-groove"></div>
+                            <div class="vinyl-center"></div>
+                        </div>
+                        <div class="track-metadata">
+                            <h3 id="track-title">Cybernetic Horizon (Procedural 3D Synth)</h3>
+                            <p id="track-artist">Procedurally Synthesized in Web Audio API</p>
+                        </div>
+                    </div>
+
+                    <!-- Scrubber & Time -->
+                    <div class="timeline-wrap">
+                        <input type="range" id="track-progress" class="scrubber" min="0" max="100" value="0" step="0.1">
+                        <div class="time-readout">
+                            <span id="time-display">0:00 / 0:32</span>
+                            <span class="loop-badge">⟳ Seamless Loop</span>
+                        </div>
+                    </div>
+
+                    <!-- Transport Buttons -->
+                    <div class="transport-controls">
+                        <button id="btn-play-pause" class="btn-play">▶ PLAY</button>
+                        
+                        <div class="volume-wrap">
+                            <span class="vol-icon">🔊</span>
+                            <input type="range" id="volume-slider" class="vol-slider" min="0" max="1" step="0.01" value="0.9">
+                        </div>
+                    </div>
+
+                    <!-- Audio Sources -->
+                    <div class="source-picker-row">
+                        <button id="btn-load-demo" class="btn-secondary">↺ Reset Demo Song</button>
+                        <label class="btn-upload">
+                            📁 Load Your Music (MP3 / WAV)
+                            <input type="file" id="file-input" accept="audio/*" style="display:none;">
+                        </label>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Modular Audio Plugin Rack -->
+            <section class="right-panel">
+                <div class="panel-card rack-card">
+                    <div class="rack-header">
+                        <div class="rack-title-wrap">
+                            <h2>DSP EFFECT CHAIN & PLUGIN SEQUENCE</h2>
+                            <p class="rack-subtitle">Customize parameters, wet/dry ratios, and click ▲/▼ to change node order in real time</p>
+                        </div>
+                        <div class="rack-tools">
+                            <button id="btn-collapse-all" class="btn-tool" title="Collapse all effect cards">⊟ Collapse All</button>
+                            <button id="btn-expand-all" class="btn-tool" title="Expand all effect cards">⊞ Expand All</button>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Signal Flow Diagram -->
+                    <div class="signal-flow-bar">
+                        <span class="flow-label">SIGNAL FLOW:</span>
+                        <div id="signal-flow-nodes" class="flow-nodes"></div>
+                    </div>
+
+                    <!-- Plugin Cards Container -->
+                    <div id="plugin-rack-list" class="plugin-rack-list">
+                        <!-- Populated dynamically by UIController -->
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ES Module App Entry -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
+
