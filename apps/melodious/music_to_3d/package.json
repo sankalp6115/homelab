@@ -1,0 +1,14 @@
+{
+  "name": "music-to-3d",
+  "version": "1.0.0",
+  "description": "Pro Audio Spatial 3D Enhancer and Plugin Rack using Web Audio API",
+  "type": "module",
+  "scripts": {
+    "start": "npx serve -l 3000 .",
+    "serve": "node server.js"
+  },
+  "keywords": ["web-audio-api", "3d-audio", "binaural", "hrtf", "dsp", "music-enhancer"],
+  "author": "",
+  "license": "MIT"
+}
+
