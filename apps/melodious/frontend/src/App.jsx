@@ -15,6 +15,7 @@ const ArtistDetail = lazy(() => import('./pages/ArtistDetail'));
 const Recent = lazy(() => import('./pages/Recent'));
 const Upload = lazy(() => import('./pages/Upload'));
 const Favourites = lazy(() => import('./pages/Favourites'));
+const Tuner = lazy(() => import('./pages/Tuner'));
 
 // Components
 const PlayerControl = lazy(() => import('./components/player/PlayerControl'));
@@ -41,6 +42,7 @@ function App() {
                 <Route path="recent" element={<Recent />} />
                 <Route path="favourites" element={<Favourites />} />
                 <Route path="upload" element={<Upload />} />
+                <Route path="tuner" element={<Tuner />} />
               </Route>
             </Routes>
             <ContextMenu />

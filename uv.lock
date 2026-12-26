@@ -397,7 +397,6 @@ name = "homelab"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "directorymap" },
     { name = "dotenv" },
     { name = "fastapi" },
     { name = "gotify" },
@@ -421,7 +420,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "directorymap", specifier = ">=0.3.2" },
     { name = "dotenv", specifier = ">=0.9.9" },
     { name = "fastapi", specifier = ">=0.142.2" },
     { name = "gotify", editable = "packages/gotify" },

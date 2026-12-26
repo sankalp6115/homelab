@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
+import { SlidersHorizontal } from 'lucide-react';
 
 const Sidebar = ({ isOpen, onClose }) => {
   const [greeting, setGreeting] = useState('');
@@ -43,6 +44,9 @@ const Sidebar = ({ isOpen, onClose }) => {
         </NavLink>
         <NavLink viewTransition className="left-menu-option" to="/upload" onClick={onClose}>
           <img src="/assets/images/ui/upload.png" alt="ui" /> Upload
+        </NavLink>
+        <NavLink viewTransition className="left-menu-option" to="/tuner" onClick={onClose}>
+          <SlidersHorizontal size={18} style={{ marginRight: '10px', opacity: 0.9, flexShrink: 0 }} /> Tuner
         </NavLink>
         <NavLink viewTransition className="left-menu-option" to="/settings" onClick={onClose}>
           <img src="/assets/images/ui/settings.png" alt="ui" /> Settings

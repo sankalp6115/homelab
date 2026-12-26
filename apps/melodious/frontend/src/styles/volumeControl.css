@@ -92,3 +92,38 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
 }
+
+.aura-3d-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.aura-3d-toggle:hover {
+    border-color: rgba(0, 240, 255, 0.5);
+    color: #fff;
+}
+
+.aura-3d-toggle.active {
+    background: rgba(0, 240, 255, 0.16);
+    border-color: rgba(0, 240, 255, 0.75);
+    color: #7beaff;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.28);
+}
+
+.aura-3d-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
