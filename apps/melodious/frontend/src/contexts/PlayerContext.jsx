@@ -1,5 +1,7 @@
 import React, { createContext, useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import Fuse from 'fuse.js';
+import { Aura3D } from '@aura3d/js/audio/Aura3D.js';
+import { DEFAULT_PRESET } from '@aura3d/js/audio/presets.js';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl, getStoredApiBase, setApiBase as setGlobalApiBase } from '../utils/api';
 
@@ -71,6 +73,12 @@ export const PlayerProvider = ({ children }) => {
       return saved !== null ? JSON.parse(saved) : true;
     } catch { return true; }
   });
+  const [is3dEnabled, setIs3dEnabled] = useState(() => {
+    try {
+      const saved = localStorage.getItem("melodious_3d_enabled:v1");
+      return saved !== null ? JSON.parse(saved) : false;
+    } catch { return false; }
+  });
   const [isRestored, setIsRestored] = useState(false);
   const [apiBase, setApiBaseState] = useState(() => getStoredApiBase());
   const [wallpaper, setWallpaperState] = useState(() => {
@@ -134,6 +142,24 @@ export const PlayerProvider = ({ children }) => {
   }, []);
 
   const audioRef = useRef(null);
+  const [auraEngine, setAuraEngine] = useState(null);
+
+  useEffect(() => {
+    localStorage.setItem("melodious_3d_enabled:v1", JSON.stringify(is3dEnabled));
+    if (auraEngine?.aura) {
+      const currentlyEnabled = auraEngine.aura.isEnabled();
+      if (currentlyEnabled !== is3dEnabled) {
+        auraEngine.aura.setEnabled(is3dEnabled);
+      }
+    }
+  }, [is3dEnabled, auraEngine]);
+
+  const toggle3d = useCallback(() => {
+    if (auraEngine?.ctx?.state === 'suspended') {
+      auraEngine.ctx.resume().catch(() => {});
+    }
+    setIs3dEnabled(prev => !prev);
+  }, [auraEngine]);
 
   const [playlists, setPlaylists] = useState([]);
 
@@ -439,6 +465,61 @@ export const PlayerProvider = ({ children }) => {
   // Sync to audio element
   const hasAudio = songs.length > 0;
 
+  // Initialize shared Web Audio + Aura3D pipeline once per <audio> element
+  useEffect(() => {
+    const audioElement = audioRef.current;
+    if (!hasAudio || !audioElement) return;
+
+    if (!audioElement.__melodiousAudio) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContextClass({ latencyHint: 'interactive' });
+      const source = ctx.createMediaElementSource(audioElement);
+      const aura = new Aura3D(ctx);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.smoothingTimeConstant = 0.8;
+
+      let savedPreset = DEFAULT_PRESET;
+      try {
+        const stored = localStorage.getItem('aura3d.preset');
+        if (stored && Aura3D.presets[stored]) savedPreset = stored;
+      } catch { /* ignore */ }
+      aura.setPreset(savedPreset);
+      aura.setEnabled(is3dEnabled);
+
+      source.connect(aura.input);
+      aura.output.connect(analyser);
+      analyser.connect(ctx.destination);
+
+      audioElement.__melodiousAudio = {
+        ctx,
+        source,
+        aura,
+        analyser,
+        output: aura.output,
+      };
+    }
+
+    const engine = audioElement.__melodiousAudio;
+    setAuraEngine(engine);
+
+    const unsubscribe = engine.aura.rack.subscribe(() => {
+      setIs3dEnabled(engine.aura.isEnabled());
+    });
+
+    const handlePlay = () => {
+      if (engine.ctx.state === 'suspended') {
+        engine.ctx.resume().catch(() => {});
+      }
+    };
+    audioElement.addEventListener('play', handlePlay);
+
+    return () => {
+      unsubscribe();
+      audioElement.removeEventListener('play', handlePlay);
+    };
+  }, [hasAudio]);
+
   // The audio element mounts after the library loads. Apply saved settings
   // at that commit, before any playback effects run.
   useLayoutEffect(() => {
@@ -490,7 +571,8 @@ export const PlayerProvider = ({ children }) => {
     setIsShuffled, setIsLooped, setVolume, setPlaybackRate, setActiveQueue,
     playSong, togglePlayPause, nextSong, prevSong,
     addToQueueNext, addToQueueLast,
-    audioRef, refetchSongs
+    audioRef, refetchSongs,
+    is3dEnabled, setIs3dEnabled, toggle3d, auraEngine
   }), [
     songs, activeQueue, currentSong, lyrics, parsedLyrics,
     currentSongIndex, isPlaying, isShuffled, isLooped, volume, playbackRate,
@@ -501,7 +583,8 @@ export const PlayerProvider = ({ children }) => {
     getNextSongInfo,
     playSong, togglePlayPause, nextSong, prevSong,
     addToQueueNext, addToQueueLast,
-    refetchSongs
+    refetchSongs,
+    is3dEnabled, toggle3d, auraEngine
   ]);
 
   const playerProgressContextValue = useMemo(() => ({
