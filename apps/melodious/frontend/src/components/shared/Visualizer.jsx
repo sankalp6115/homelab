@@ -3,22 +3,21 @@ import AudioMotionAnalyzer from 'audiomotion-analyzer';
 import { PlayerContext } from '../../contexts/PlayerContext';
 
 const Visualizer = () => {
-    const { audioRef, currentSong } = use(PlayerContext);
+    const { audioRef, currentSong, auraEngine } = use(PlayerContext);
     const containerRef = useRef(null);
     const analyzerRef = useRef(null);
 
     useEffect(() => {
-        if (!audioRef || !audioRef.current || !containerRef.current) return;
+        if (!audioRef || !audioRef.current || !containerRef.current || !auraEngine) return;
 
         const audioElement = audioRef.current;
 
-        // The Web Audio API strictly allows a MediaElementSourceNode to be created exactly ONCE per HTMLMediaElement.
-        // During React Strict Mode or Vite HMR, the Visualizer unmounts and remounts, which previously destroyed the analyzer
-        // and attempted to recreate it on the *same* surviving audio tag, triggering the InvalidStateError.
-        // We bypass this entirely by attaching the analyzer natively to the audio DOM element as a hidden property.
+        // Share the MediaElementSourceNode / Aura3D output created in PlayerContext
+        // so Web Audio never attempts a duplicate createMediaElementSource(audioElement).
         if (!audioElement.__audioMotion) {
             audioElement.__audioMotion = new AudioMotionAnalyzer(containerRef.current, {
-                source: audioElement,
+                source: auraEngine.output,
+                connectSpeakers: false,
                 height: 100,
                 mode: 4, // 1/12 octave bands (good balance)
                 overlay: true,
@@ -67,7 +66,7 @@ const Visualizer = () => {
             // Since the exact same audio tag lives on in PlayerContext, destroying its paired AudioContext
             // permanently breaks its ability to be visualized again natively.
         };
-    }, [audioRef, currentSong]);
+    }, [audioRef, currentSong, auraEngine]);
 
     return (
         <div ref={containerRef} className="visualiser-elmt" style={{ flex: 1, height: '100px', margin: '0 15px', minWidth: '100px', display: 'flex', alignItems: 'center' }}></div>

@@ -29,6 +29,7 @@ const PlayerControl = () => {
     nextSong, prevSong, volume, setVolume,
     isShuffled, setIsShuffled,
     isLooped, setIsLooped, playbackRate, setPlaybackRate,
+    is3dEnabled, toggle3d,
     parsedLyrics, currentSong
   } = use(PlayerContext);
 
@@ -169,7 +170,17 @@ const PlayerControl = () => {
         </div>
 
         <div className="player-right-container">
-          <div className="volume-control">
+          <div className="volume-control" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+            <button
+              type="button"
+              className={`aura-3d-toggle ${is3dEnabled ? 'active' : ''}`}
+              onClick={toggle3d}
+              title={is3dEnabled ? 'Disable 3D Audio Pipeline' : 'Enable 3D Audio Pipeline'}
+              aria-pressed={is3dEnabled}
+            >
+              <span className="aura-3d-dot" />
+              <span>3D Audio {is3dEnabled ? 'ON' : 'OFF'}</span>
+            </button>
             <VolumeControl />
           </div>
           <img src="/assets/images/icons/side_cartoon.gif" className="side_cartoon" alt="cartoon" />
