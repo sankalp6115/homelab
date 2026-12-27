@@ -22,6 +22,10 @@ def _to_response(song: Song) -> SongResponse:
         albumArt=song.album_art,
         rating=song.rating,
         isFavorite=song.is_favorite,
+        playCount=song.play_count or 0,
+        skipCount=song.skip_count or 0,
+        totalMsPlayed=song.total_ms_played or 0,
+        lastPlayedAt=song.last_played_at,
         artists=[a.name for a in song.artists],
     )
 
@@ -47,7 +51,7 @@ def list_songs() -> list[SongResponse]:
         return [_to_response(s) for s in songs]
 
 
-def get_song(song_id: int) -> SongResponse | None:
+def get_song(song_id: str) -> SongResponse | None:
     with get_session() as session:
         song = session.scalar(
             select(Song).options(selectinload(Song.artists)).where(Song.id == song_id)
@@ -84,7 +88,14 @@ def search_songs(q: str) -> list[SongResponse]:
 def create_song(data: SongCreate) -> SongResponse:
     """Insert a song, upsert its artists, and return the created song."""
     with get_session() as session:
+        existing = session.scalar(
+            select(Song).options(selectinload(Song.artists)).where(Song.id == data.id)
+        )
+        if existing:
+            return _to_response(existing)
+
         song = Song(
+            id=data.id,
             title=data.title,
             album=data.album,
             genre=data.genre,
@@ -120,7 +131,7 @@ def create_song(data: SongCreate) -> SongResponse:
         return _to_response(loaded)
 
 
-def toggle_favorite(song_id: int) -> ToggleFavoriteResponse | None:
+def toggle_favorite(song_id: str) -> ToggleFavoriteResponse | None:
     """Flip is_favorite. Returns None if song not found."""
     with get_session() as session:
         song = session.get(Song, song_id)
@@ -131,7 +142,7 @@ def toggle_favorite(song_id: int) -> ToggleFavoriteResponse | None:
         return ToggleFavoriteResponse(status="success", isFavorite=song.is_favorite)
 
 
-def delete_song(song_id: int) -> tuple[str | None, str | None] | None:
+def delete_song(song_id: str) -> tuple[str | None, str | None] | None:
     """
     Delete a song row. Returns (file_path, album_art) so the caller can
     clean up the files from disk. Returns None if the song does not exist.

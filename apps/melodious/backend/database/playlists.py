@@ -82,7 +82,7 @@ def delete_playlist(playlist_id: int) -> str | None | bool:
         return poster
 
 
-def add_song_to_playlist(playlist_id: int, song_id: int) -> str:
+def add_song_to_playlist(playlist_id: int, song_id: str) -> str:
     """
     Add a song to a playlist. Returns 'added', 'already_exists',
     'playlist_not_found', or 'song_not_found'.
@@ -117,7 +117,7 @@ def add_song_to_playlist(playlist_id: int, song_id: int) -> str:
         return "added"
 
 
-def remove_song_from_playlist(playlist_id: int, song_id: int) -> None:
+def remove_song_from_playlist(playlist_id: int, song_id: str) -> None:
     with get_session() as session:
         session.execute(
             delete(playlist_songs).where(

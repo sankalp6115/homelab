@@ -2,7 +2,7 @@ import React, { createContext, useState, useEffect, useLayoutEffect, useRef, use
 import Fuse from 'fuse.js';
 import { Aura3D } from '@aura3d/js/audio/Aura3D.js';
 import { DEFAULT_PRESET } from '@aura3d/js/audio/presets.js';
-import { getAssetUrl } from '../utils/assets';
+import { getAssetUrl, getRandomFallbackArt } from '../utils/assets';
 import { buildApiUrl, getStoredApiBase, setApiBase as setGlobalApiBase } from '../utils/api';
 
 
@@ -161,6 +161,78 @@ export const PlayerProvider = ({ children }) => {
     setIs3dEnabled(prev => !prev);
   }, [auraEngine]);
 
+  const playSessionRef = useRef({
+    song: null,
+    startedAt: null,
+    accumulatedMs: 0,
+    segmentStartMs: null,
+    playlistId: null,
+    artistId: null,
+  });
+
+  const flushPlayEvent = useCallback((endReason, useBeacon = false) => {
+    const sess = playSessionRef.current;
+    if (!sess.song || !sess.startedAt) return;
+
+    const nowMs = Date.now();
+    let totalMs = sess.accumulatedMs;
+    if (sess.segmentStartMs !== null) {
+      totalMs += Math.max(0, nowMs - sess.segmentStartMs);
+    }
+
+    const song = sess.song;
+    const startedAt = sess.startedAt;
+    const playlistId = sess.playlistId;
+    const artistId = sess.artistId;
+
+    // Reset session immediately so it cannot double-flush
+    playSessionRef.current = {
+      song: null,
+      startedAt: null,
+      accumulatedMs: 0,
+      segmentStartMs: null,
+      playlistId: null,
+      artistId: null,
+    };
+
+    if (totalMs <= 0) totalMs = 0;
+
+    const durationSec = audioRef.current?.duration || song.duration || 0;
+    const completionPct = durationSec > 0
+      ? Math.min(1, Math.max(0, totalMs / (durationSec * 1000)))
+      : (endReason === 'finished' ? 1 : 0);
+
+    const payload = JSON.stringify({
+      track_id: String(song.id),
+      playlist_id: playlistId,
+      album: song.album || null,
+      artist_id: artistId,
+      started_at: new Date(startedAt).toISOString(),
+      ended_at: new Date(nowMs).toISOString(),
+      ms_played: Math.round(totalMs),
+      completion_pct: Number(completionPct.toFixed(4)),
+      end_reason: endReason,
+    });
+
+    const url = buildApiUrl('/api/history/events');
+    if (useBeacon && navigator.sendBeacon) {
+      navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+    } else {
+      fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+    }
+  }, []);
+
+  useEffect(() => {
+    const onUnload = () => flushPlayEvent('manual_stop', true);
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, [flushPlayEvent]);
+
   const [playlists, setPlaylists] = useState([]);
 
   const updateApiBase = useCallback((value) => {
@@ -316,9 +388,21 @@ export const PlayerProvider = ({ children }) => {
     });
   }, [maxRecents]);
 
-  const playSong = useCallback((index, queue = null, isFromRecents = false) => {
+  const playSong = useCallback((index, queue = null, isFromRecents = false, contextMeta = null) => {
+    flushPlayEvent('skipped');
     const targetQueue = queue || (activeQueue.length > 0 ? activeQueue : songs);
     const song = targetQueue[index];
+
+    if (song) {
+      playSessionRef.current = {
+        song,
+        startedAt: Date.now(),
+        accumulatedMs: 0,
+        segmentStartMs: Date.now(),
+        playlistId: contextMeta?.playlistId ?? null,
+        artistId: contextMeta?.artistId ?? null,
+      };
+    }
 
     if (song && !isFromRecents) {
       addToRecents(song.id);
@@ -337,7 +421,7 @@ export const PlayerProvider = ({ children }) => {
       if (pos !== -1) setShufflePointer(pos);
     }
     setIsPlaying(true);
-  }, [activeQueue, songs, addToRecents, isShuffled, shuffledIndices]);
+  }, [activeQueue, songs, addToRecents, isShuffled, shuffledIndices, flushPlayEvent]);
 
   const togglePlayPause = useCallback(() => {
     if (!audioRef.current) return;
@@ -351,7 +435,8 @@ export const PlayerProvider = ({ children }) => {
     });
   }, []);
 
-  const nextSong = useCallback(() => {
+  const nextSong = useCallback((endReason = 'skipped') => {
+    flushPlayEvent(endReason);
     const queue = activeQueue.length > 0 ? activeQueue : songs;
     if (queue.length === 0) return;
 
@@ -359,15 +444,28 @@ export const PlayerProvider = ({ children }) => {
     localStorage.setItem("melodious_current_time:v1", "0");
     if (audioRef.current) audioRef.current.currentTime = 0;
 
+    let nextIdx;
     if (isShuffled && shuffledIndices.length > 0) {
       const nextPointer = (shufflePointer + 1) % shuffledIndices.length;
       setShufflePointer(nextPointer);
-      setCurrentSongIndex(shuffledIndices[nextPointer]);
+      nextIdx = shuffledIndices[nextPointer];
     } else {
-      setCurrentSongIndex((currentSongIndex + 1) % queue.length);
+      nextIdx = (currentSongIndex + 1) % queue.length;
+    }
+    setCurrentSongIndex(nextIdx);
+    const nextTrack = queue[nextIdx];
+    if (nextTrack) {
+      playSessionRef.current = {
+        song: nextTrack,
+        startedAt: Date.now(),
+        accumulatedMs: 0,
+        segmentStartMs: Date.now(),
+        playlistId: null,
+        artistId: null,
+      };
     }
     setIsPlaying(true);
-  }, [activeQueue, songs, isShuffled, shuffledIndices, shufflePointer, currentSongIndex]);
+  }, [activeQueue, songs, isShuffled, shuffledIndices, shufflePointer, currentSongIndex, flushPlayEvent]);
 
   const prevSong = useCallback(() => {
     const queue = activeQueue.length > 0 ? activeQueue : songs;
@@ -378,19 +476,33 @@ export const PlayerProvider = ({ children }) => {
       return;
     }
 
+    flushPlayEvent('skipped');
     setCurrentTime(0);
     localStorage.setItem("melodious_current_time:v1", "0");
     if (audioRef.current) audioRef.current.currentTime = 0;
 
+    let prevIdx;
     if (isShuffled && shuffledIndices.length > 0) {
       const prevPointer = (shufflePointer - 1 + shuffledIndices.length) % shuffledIndices.length;
       setShufflePointer(prevPointer);
-      setCurrentSongIndex(shuffledIndices[prevPointer]);
+      prevIdx = shuffledIndices[prevPointer];
     } else {
-      setCurrentSongIndex((currentSongIndex - 1 + queue.length) % queue.length);
+      prevIdx = (currentSongIndex - 1 + queue.length) % queue.length;
+    }
+    setCurrentSongIndex(prevIdx);
+    const prevTrack = queue[prevIdx];
+    if (prevTrack) {
+      playSessionRef.current = {
+        song: prevTrack,
+        startedAt: Date.now(),
+        accumulatedMs: 0,
+        segmentStartMs: Date.now(),
+        playlistId: null,
+        artistId: null,
+      };
     }
     setIsPlaying(true);
-  }, [activeQueue, songs, isShuffled, shuffledIndices, shufflePointer, currentSongIndex]);
+  }, [activeQueue, songs, isShuffled, shuffledIndices, shufflePointer, currentSongIndex, flushPlayEvent]);
 
   const addToQueueNext = useCallback((song) => {
     const queue = activeQueue.length > 0 ? activeQueue : songs;
@@ -560,6 +672,9 @@ export const PlayerProvider = ({ children }) => {
     }
   }, [currentSongIndex, songs, lyrics]);
 
+  const defaultCurrentArt = useMemo(() => getRandomFallbackArt(), []);
+  const defaultNextArt = useMemo(() => getRandomFallbackArt(defaultCurrentArt), [defaultCurrentArt]);
+
   const playerContextValue = useMemo(() => ({
     songs, activeQueue, currentSong, lyrics, parsedLyrics,
     currentSongIndex, isPlaying, isShuffled, isLooped, volume, playbackRate,
@@ -568,6 +683,7 @@ export const PlayerProvider = ({ children }) => {
     playlists, refetchPlaylists,
     apiBase, updateApiBase, wallpaper, updateWallpaper,
     getNextSongInfo,
+    defaultCurrentArt, defaultNextArt,
     setIsShuffled, setIsLooped, setVolume, setPlaybackRate, setActiveQueue,
     playSong, togglePlayPause, nextSong, prevSong,
     addToQueueNext, addToQueueLast,
@@ -581,6 +697,7 @@ export const PlayerProvider = ({ children }) => {
     playlists, refetchPlaylists,
     apiBase, wallpaper,
     getNextSongInfo,
+    defaultCurrentArt, defaultNextArt,
     playSong, togglePlayPause, nextSong, prevSong,
     addToQueueNext, addToQueueLast,
     refetchSongs,
@@ -601,8 +718,35 @@ export const PlayerProvider = ({ children }) => {
             ref={audioRef}
             src={activeQueue[currentSongIndex]?.file || songs[currentSongIndex]?.file}
             onTimeUpdate={handleTimeUpdate}
+            onPlay={() => {
+              const sess = playSessionRef.current;
+              const currentSong = activeQueue[currentSongIndex] || songs[currentSongIndex];
+              if (!sess.song && currentSong) {
+                playSessionRef.current = {
+                  song: currentSong,
+                  startedAt: Date.now(),
+                  accumulatedMs: 0,
+                  segmentStartMs: Date.now(),
+                  playlistId: null,
+                  artistId: null,
+                };
+              } else if (sess.segmentStartMs === null) {
+                sess.segmentStartMs = Date.now();
+              }
+            }}
+            onPause={() => {
+              const sess = playSessionRef.current;
+              if (sess.segmentStartMs !== null) {
+                sess.accumulatedMs += Math.max(0, Date.now() - sess.segmentStartMs);
+                sess.segmentStartMs = null;
+              }
+            }}
             onEnded={() => {
-              if (!isLooped) nextSong();
+              if (isLooped) {
+                flushPlayEvent('finished');
+              } else {
+                nextSong('finished');
+              }
             }}
             autoPlay={isPlaying}
             crossOrigin="anonymous"

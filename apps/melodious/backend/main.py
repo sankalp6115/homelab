@@ -13,9 +13,11 @@ load_dotenv(CONFIG_DIR / "ports.env")
 load_dotenv(CONFIG_DIR / "secrets.env")
 
 from utils.path_resolver import get_assets_dir
+from utils.logging_config import log_app_event, get_log_settings
+from utils.incremental_sync import scan_new_songs
 from database.database import init_db
 from database.wallpaper import sync_wallpapers_from_disk
-from api import songs, playlists, artists, lyrics, debug, wallpaper
+from api import songs, playlists, artists, lyrics, debug, wallpaper, history
 
 try:
     from gotify import Gotify
@@ -30,10 +32,23 @@ FRONTEND_DIRECTORY = Path(__file__).resolve().parent.parent / "frontend" / "dist
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Initialize database tables and sync wallpaper assets
+    # Initialize database tables, migrate missing columns, and scan any new songs incrementally
     init_db()
     sync_wallpapers_from_disk()
+    scan_summary = scan_new_songs()
+    settings = get_log_settings()
+    log_app_event(
+        "app_startup",
+        "Melodious Backend started",
+        details={
+            "log_dir": str(settings.log_dir),
+            "max_bytes": settings.max_bytes,
+            "backup_count": settings.backup_count,
+            "scan": scan_summary,
+        },
+    )
     yield
+
 
 
 app = FastAPI(title="Melodious Backend", lifespan=lifespan)
@@ -54,6 +69,7 @@ app.include_router(artists.router, prefix="/api/artists", tags=["Artists"])
 app.include_router(lyrics.router, prefix="/api/lyrics", tags=["Lyrics"])
 app.include_router(debug.router, prefix="/api/debug", tags=["Debug"])
 app.include_router(wallpaper.router, prefix="/api/wallpaper", tags=["Wallpapers"])
+app.include_router(history.router, prefix="/api/history", tags=["History"])
 
 # ---------------- Health ----------------
 @app.get("/health")
@@ -86,10 +102,9 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8000, help="Port to bind the server to")
     args = parser.parse_args()
 
-    if gotify:
-        try:
-            gotify.info("Melodious Up", f"Melodious started on port {args.port}")
-        except Exception:
-            pass
-
-    uvicorn.run("main:app", port=args.port, host="0.0.0.0")
+    uvicorn.run(
+        "main:app", 
+        port=args.port, 
+        host="0.0.0.0", 
+        # log_level="critical"
+    )

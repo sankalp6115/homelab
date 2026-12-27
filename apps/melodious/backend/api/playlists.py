@@ -77,7 +77,7 @@ def delete_playlist(playlist_id: int):
 
 
 @router.post("/{playlist_id}/songs", response_model=SongInPlaylistResponse)
-def add_song_to_playlist(playlist_id: int, song_id: int = Form(...)):
+def add_song_to_playlist(playlist_id: int, song_id: str = Form(...)):
     result = db.add_song_to_playlist(playlist_id, song_id)
     match result:
         case "playlist_not_found": raise HTTPException(status_code=404, detail="Playlist not found")
@@ -87,6 +87,6 @@ def add_song_to_playlist(playlist_id: int, song_id: int = Form(...)):
 
 
 @router.delete("/{playlist_id}/songs/{song_id}", response_model=SongInPlaylistResponse)
-def remove_song_from_playlist(playlist_id: int, song_id: int):
+def remove_song_from_playlist(playlist_id: int, song_id: str):
     db.remove_song_from_playlist(playlist_id, song_id)
     return SongInPlaylistResponse(status="success", message="Song removed from playlist")

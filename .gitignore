@@ -32,6 +32,7 @@ apps/file_server/users.csv
 
 # melodious
 *.db
+*.jsonl
 apps/melodious/assets/album-arts/*
 !apps/melodious/assets/album-arts/.gitkeep
 

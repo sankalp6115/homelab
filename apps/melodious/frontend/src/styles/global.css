@@ -418,8 +418,8 @@ img#rightAlbumArt {
 }
 
 .artist-name {
-  color: #aaa;
-  font-size: clamp(0.75rem, 1.1vw, 1rem);
+  color: #ffffff;
+  font-size: clamp(1rem, 1.3vw, 2rem);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
