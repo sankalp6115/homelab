@@ -13,6 +13,7 @@ for p in (str(BACKEND_DIR), str(BASE_DIR)):
         sys.path.insert(0, p)
 
 from utils.path_resolver import get_assets_dir, get_songs_dir
+from utils.hashing import compute_file_hash
 from database.database import get_session, init_db, engine
 from models.database import Song, Artist, Lyrics, Playlist, Wallpaper, song_artists, playlist_songs
 
@@ -202,22 +203,11 @@ def sync(reset: bool = False, cleanup: bool = False):
 
     # ---- Load existing state directly from DB ----
     with get_session() as session:
-        # file_path → (id, rating) for preserving IDs and user ratings across syncs
-        db_songs = {
-            s.file_path: {"id": s.id, "rating": s.rating}
+        # id (content hash) -> (rating, is_favorite) to preserve user state across syncs/renames
+        db_songs_by_id = {
+            str(s.id): {"rating": s.rating, "is_favorite": s.is_favorite}
             for s in session.scalars(select(Song)).all()
         }
-        # artist name → current image (preserve manually-uploaded images)
-        db_artist_images = {
-            a.name: a.image
-            for a in session.scalars(select(Artist)).all()
-        }
-        # song_id set for quick lyrics lookup
-        db_lyrics_ids = {
-            l.song_id for l in session.scalars(select(Lyrics)).all()
-        }
-
-    max_id = max((v["id"] for v in db_songs.values()), default=0)
 
     # ---- Scan filesystem ----
     supported = {".mp3", ".flac", ".ogg", ".wav", ".m4a", ".mp4"}
@@ -229,6 +219,7 @@ def sync(reset: bool = False, cleanup: bool = False):
 
     scanned: list[dict] = []
     valid_paths: set[str] = set()
+    seen_hashes: set[str] = set()
 
     for i, file_path in enumerate(files):
         if "lyrics" in file_path.parts:
@@ -237,17 +228,23 @@ def sync(reset: bool = False, cleanup: bool = False):
         valid_paths.add(rel_path)
         print(f"[{i+1}/{len(files)}] {rel_path}", end="\r")
 
+        file_hash = compute_file_hash(file_path)
+        if file_hash in seen_hashes:
+            print(f"\nDuplicate audio skipped: {rel_path} (matches {file_hash[:12]}...)")
+            continue
+        seen_hashes.add(file_hash)
+
         metadata = extract_metadata(file_path)
         if not metadata:
             continue
 
-        if rel_path in db_songs:
-            metadata["id"]     = db_songs[rel_path]["id"]
-            metadata["rating"] = db_songs[rel_path]["rating"]
+        metadata["id"] = file_hash
+        if file_hash in db_songs_by_id:
+            metadata["rating"]      = db_songs_by_id[file_hash]["rating"]
+            metadata["is_favorite"] = db_songs_by_id[file_hash]["is_favorite"]
         else:
-            max_id += 1
-            metadata["id"]     = max_id
-            metadata["rating"] = 0
+            metadata["rating"]      = 0
+            metadata["is_favorite"] = False
             print(f"\nNew song: {metadata['title']} ({rel_path})")
 
         scanned.append(metadata)
@@ -269,11 +266,13 @@ def sync(reset: bool = False, cleanup: bool = False):
                 song.file_path = s["file"]
                 song.album_art = s["albumArt"]
                 song.rating   = s["rating"]
+                song.is_favorite = s["is_favorite"]
             else:
                 song = Song(
                     id=s["id"], title=s["title"], album=s["album"],
                     genre=s["genre"], year=s["year"], duration=s["duration"],
                     file_path=s["file"], album_art=s["albumArt"], rating=s["rating"],
+                    is_favorite=s["is_favorite"],
                 )
                 session.add(song)
 
@@ -341,7 +340,12 @@ def sync(reset: bool = False, cleanup: bool = False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Synchronize Melodious Library")
-    parser.add_argument("--reset",   action="store_true", help="Drop and recreate the database from scratch")
-    parser.add_argument("--cleanup", action="store_true", help="Remove DB entries for files no longer on disk")
+    parser.add_argument("--reset",       action="store_true", help="Drop and recreate the database from scratch")
+    parser.add_argument("--cleanup",     action="store_true", help="Remove DB entries for files no longer on disk")
+    parser.add_argument("--replay-logs", action="store_true", help="Replay data/play_events.jsonl to rebuild play stats")
     args = parser.parse_args()
     sync(reset=args.reset, cleanup=args.cleanup)
+    if args.replay_logs:
+        from database.history import rebuild_stats_from_jsonl
+        replayed = rebuild_stats_from_jsonl()
+        print(f"Replayed {replayed} play event(s) from JSONL log.")

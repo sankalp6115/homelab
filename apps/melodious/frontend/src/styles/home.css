@@ -153,9 +153,11 @@
 }
 
 .artist-name {
-  font-size: 1rem;
-  font-weight: 500;
-  color: #eee;
+  color: #ffffff;
+  font-size: clamp(1rem, 1.3vw, 2rem);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* ── Genres Flex ────────────────────────────────────────────────── */

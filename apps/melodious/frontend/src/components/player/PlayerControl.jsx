@@ -30,7 +30,7 @@ const PlayerControl = () => {
     isShuffled, setIsShuffled,
     isLooped, setIsLooped, playbackRate, setPlaybackRate,
     is3dEnabled, toggle3d,
-    parsedLyrics, currentSong
+    parsedLyrics, currentSong, defaultCurrentArt
   } = use(PlayerContext);
 
   const {
@@ -79,15 +79,15 @@ const PlayerControl = () => {
       <div className="player">
         <div className="albumArt_and_songInfo">
           <div className="player-album-art">
-            <SongCover key={currentSong?.albumArt} src={currentSong?.albumArt} alt="ui" id="player-album-art-img"
+            <SongCover key={currentSong?.albumArt || defaultCurrentArt} src={currentSong?.albumArt || defaultCurrentArt} alt="Album Art" id="player-album-art-img"
               onLoad={onCoverLoad} onError={onCoverError} />
           </div>
           <div className="player-song-info">
             <div className="player-song-title" id="songTitle">
-              {currentSong?.title || 'Song Title'}
+              {currentSong?.title || 'No Song Selected'}
             </div>
             <div className="player-artist" id="songArtist">
-              {currentSong?.artists?.join(', ') || 'Artist Name'}
+              {currentSong?.artists?.join(', ') || 'Unknown Artist'}
             </div>
           </div>
         </div>
@@ -121,6 +121,17 @@ const PlayerControl = () => {
             <button type="button" className="control_button" onClick={() => setLyricsOpen(!lyricsOpen)}
               aria-label="Lyrics" aria-expanded={lyricsOpen} title="Lyrics">
               <ListMusic className="control-toggle-glyph" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              id="spatial3dBtn"
+              className={`control_button control-3d-btn ${is3dEnabled ? 'active' : ''}`}
+              onClick={toggle3d}
+              aria-label="3D Audio Mode"
+              aria-pressed={is3dEnabled}
+              title={is3dEnabled ? '3D Audio: ON (click to disable)' : '3D Audio: OFF (click to enable)'}
+            >
+              <img src="/assets/images/icons/3d-audio.png" alt="3D Audio" className="control-3d-icon" />
             </button>
           </div>
 
@@ -170,17 +181,7 @@ const PlayerControl = () => {
         </div>
 
         <div className="player-right-container">
-          <div className="volume-control" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
-            <button
-              type="button"
-              className={`aura-3d-toggle ${is3dEnabled ? 'active' : ''}`}
-              onClick={toggle3d}
-              title={is3dEnabled ? 'Disable 3D Audio Pipeline' : 'Enable 3D Audio Pipeline'}
-              aria-pressed={is3dEnabled}
-            >
-              <span className="aura-3d-dot" />
-              <span>3D Audio {is3dEnabled ? 'ON' : 'OFF'}</span>
-            </button>
+          <div className="volume-control">
             <VolumeControl />
           </div>
           <img src="/assets/images/icons/side_cartoon.gif" className="side_cartoon" alt="cartoon" />

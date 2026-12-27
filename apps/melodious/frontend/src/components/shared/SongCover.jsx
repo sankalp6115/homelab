@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react';
 import { getApiBase } from '../../utils/api';
+import { getRandomFallbackArt } from '../../utils/assets';
 
 // A separate Melodious API permits CORS so the player can also read its cover
 // pixels. Use the same request mode in every song image so Chrome can share it.
@@ -17,6 +19,20 @@ function artworkCrossOrigin(src) {
   return undefined;
 }
 
-export default function SongCover({ src, ...props }) {
-  return <img {...props} crossOrigin={artworkCrossOrigin(src)} src={src} />;
+export default function SongCover({ src, onError, ...props }) {
+  const [imgSrc, setImgSrc] = useState(() => src || getRandomFallbackArt());
+
+  useEffect(() => {
+    setImgSrc(src || getRandomFallbackArt());
+  }, [src]);
+
+  const handleError = (e) => {
+    if (onError) onError(e);
+    setImgSrc(prev => {
+      const next = getRandomFallbackArt(prev);
+      return next === prev ? undefined : next;
+    });
+  };
+
+  return <img {...props} crossOrigin={artworkCrossOrigin(imgSrc)} src={imgSrc} onError={handleError} />;
 }

@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import sessionmaker, Session
 from dotenv import dotenv_values, load_dotenv
 from pathlib import Path
@@ -46,6 +46,38 @@ def get_session():
         session.close()
 
 
+def _ensure_columns():
+    """Safely add any missing columns to existing SQLite tables without dropping data."""
+    migrations = {
+        "songs": [
+            ("play_count", "INTEGER DEFAULT 0"),
+            ("skip_count", "INTEGER DEFAULT 0"),
+            ("total_ms_played", "INTEGER DEFAULT 0"),
+            ("first_played_at", "DATETIME"),
+            ("last_played_at", "DATETIME"),
+        ],
+        "artists": [
+            ("play_count", "INTEGER DEFAULT 0"),
+            ("total_ms_played", "INTEGER DEFAULT 0"),
+            ("last_played_at", "DATETIME"),
+        ],
+        "playlists": [
+            ("play_count", "INTEGER DEFAULT 0"),
+            ("last_played_at", "DATETIME"),
+        ],
+    }
+    with engine.begin() as conn:
+        for table, cols in migrations.items():
+            existing = {
+                row[1]
+                for row in conn.execute(text(f"PRAGMA table_info({table})")).fetchall()
+            }
+            for col_name, col_def in cols:
+                if col_name not in existing:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}"))
+
+
 def init_db():
-    """Create all tables if they don't exist yet."""
+    """Create missing tables and safely add any missing columns."""
     Base.metadata.create_all(engine)
+    _ensure_columns()

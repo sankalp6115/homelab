@@ -127,3 +127,22 @@
     border-radius: 50%;
     background: currentColor;
 }
+
+.control-3d-btn .control-3d-icon {
+    width: 19px;
+    height: 19px;
+    object-fit: contain;
+    filter: brightness(0) invert(1);
+    opacity: 0.6;
+    transition: opacity 0.2s ease, filter 0.2s ease, transform 0.2s ease;
+}
+
+.control-3d-btn:hover .control-3d-icon {
+    opacity: 0.95;
+}
+
+.control-3d-btn.active .control-3d-icon,
+.control-3d-btn[aria-pressed="true"] .control-3d-icon {
+    opacity: 1;
+    filter: brightness(0) invert(1) drop-shadow(0 0 6px rgba(0, 210, 255, 0.9));
+}

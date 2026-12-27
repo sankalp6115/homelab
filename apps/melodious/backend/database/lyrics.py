@@ -11,7 +11,7 @@ def list_lyrics() -> list[LyricsResponse]:
         return [LyricsResponse(song_id=l.song_id, lyrics=l.content) for l in rows]
 
 
-def get_lyrics(song_id: int) -> LyricsResponse | None:
+def get_lyrics(song_id: str) -> LyricsResponse | None:
     with get_session() as session:
         lyrics = session.get(Lyrics, song_id)
         return LyricsResponse(song_id=lyrics.song_id, lyrics=lyrics.content) if lyrics else None

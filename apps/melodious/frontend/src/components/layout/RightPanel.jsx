@@ -3,23 +3,23 @@ import SongCover from '../shared/SongCover';
 import { PlayerContext } from '../../contexts/PlayerContext';
 
 const RightPanel = () => {
-  const { currentSongIndex, getNextSongInfo, activeQueue, currentSong, songs } = use(PlayerContext);
+  const { getNextSongInfo, currentSong, defaultCurrentArt, defaultNextArt } = use(PlayerContext);
 
   const nextSong = getNextSongInfo();
 
   return (
     <aside className="right-panel">
-      <section className="playlist_poster">
+      {/* <section className="playlist_poster">
         <div className="playlist-info">
           <span className="playlist-title">Urban Rock</span>
           <span className="playlist-owner"></span>
           <span className="playlist-length">{(activeQueue && activeQueue.length > 0) ? activeQueue.length : (songs?.length || 0)} Songs</span>
         </div>
-      </section>
+      </section> */}
 
       <div className="side-menu">
         <SongCover
-          src={currentSong?.albumArt || "/assets/playlist-posters/playlist-poster2.jpg"} alt="Current Album Art" id="rightAlbumArt"
+          src={currentSong?.albumArt || defaultCurrentArt} alt="Current Album Art" id="rightAlbumArt"
         />
         <div className="song-info">
           <div className="song-title">{currentSong?.title || "No Song Selected"}</div>
@@ -28,7 +28,7 @@ const RightPanel = () => {
 
         <div className="nextSong">
           <SongCover
-            src={nextSong?.albumArt || "/assets/images/backgrounds/playlist-poster.jpg1"}
+            src={nextSong?.albumArt || defaultNextArt}
             className="nextSongAlbumArt"
             alt="Next Album Art"
           />

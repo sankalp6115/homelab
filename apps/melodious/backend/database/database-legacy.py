@@ -38,7 +38,7 @@ def init_db():
     )
     """)
 
-    # -------- SONG ↔ ARTISTS (many-to-many) --------
+    # -------- SONG <--> ARTISTS (many-to-many) --------
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS song_artists (
         song_id   INTEGER,

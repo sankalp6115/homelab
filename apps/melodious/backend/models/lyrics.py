@@ -2,6 +2,6 @@ from pydantic import BaseModel
 
 
 class LyricsResponse(BaseModel):
-    song_id: int
+    song_id: str
     lyrics:  str | None = None
 

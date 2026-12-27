@@ -10,8 +10,12 @@ from fastapi import Request, APIRouter, HTTPException, UploadFile, File, Form
 from fastapi.responses import StreamingResponse
 
 import database.songs as db
+import database.history as history_db
 from models.songs import SongResponse, UploadSongResponse, ToggleFavoriteResponse, DeleteResponse, SongCreate
 from utils.path_resolver import get_songs_dir, get_assets_dir
+from utils.hashing import save_and_hash_upload
+from utils.logging_config import log_app_event
+from utils.incremental_sync import scan_new_songs
 
 router   = APIRouter()
 SONGS_DIR = get_songs_dir()
@@ -37,6 +41,13 @@ def _unique_path(directory: Path, filename: str) -> Path:
         target = directory / f"{stem}_{counter}{suffix}"
         counter += 1
     return target
+
+
+def _save_and_hash_audio(upload: UploadFile, directory: Path) -> tuple[Path, str]:
+    directory.mkdir(parents=True, exist_ok=True)
+    target = _unique_path(directory, sanitize_filename(upload.filename))
+    file_hash = save_and_hash_upload(upload, target)
+    return target, file_hash
 
 
 def _save_file(upload: UploadFile, directory: Path) -> Path:
@@ -105,8 +116,23 @@ def stream_song(filename: str, request: Request):
     return StreamingResponse(iter_file(), status_code=206, headers=headers)
 
 
+@router.post("/scan")
+def scan_library():
+    return scan_new_songs()
+
+
+@router.get("/forgotten-favorites", response_model=list[SongResponse])
+def get_forgotten_favorites(days: int = 30, min_plays: int = 3, limit: int = 25):
+    return history_db.get_forgotten_favorites(days=days, min_plays=min_plays, limit=limit)
+
+
+@router.get("/recently-played", response_model=list[SongResponse])
+def get_recently_played(limit: int = 25):
+    return history_db.get_recently_played(limit=limit)
+
+
 @router.get("/{song_id}", response_model=SongResponse)
-def get_song(song_id: int):
+def get_song(song_id: str):
     song = db.get_song(song_id)
     if not song:
         raise HTTPException(status_code=404, detail="Song not found")
@@ -124,11 +150,17 @@ async def upload_song(
     year:     int        = Form(None),
     duration: int        = Form(0),
 ):
-    # 1. Save audio file
+    # 1. Save audio file and compute content hash in one pass
     try:
-        audio_path = _save_file(file, get_songs_dir())
+        audio_path, file_hash = _save_and_hash_audio(file, get_songs_dir())
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to save audio file: {e}")
+
+    # Reject duplicate audio content before creating cover art or DB rows
+    if db.get_song(file_hash):
+        audio_path.unlink(missing_ok=True)
+        log_app_event("song_upload_duplicate", "Rejected duplicate song upload", level="WARNING", details={"track_id": file_hash, "filename": file.filename})
+        raise HTTPException(status_code=409, detail="Duplicate song already exists in library")
 
     # 2. Save cover art (or pick a fallback)
     album_art_db = None
@@ -144,6 +176,7 @@ async def upload_song(
 
     # 3. Persist to database
     data = SongCreate(
+        id=file_hash,
         title=title,
         album=album or None,
         genre=genre or None,
@@ -159,11 +192,12 @@ async def upload_song(
         audio_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Database insertion failed: {e}")
 
+    log_app_event("song_uploaded", f"Uploaded song: {song.title}", details={"track_id": song.id, "file": song.file})
     return UploadSongResponse(status="success", song_id=song.id, file_path=song.file, album_art=song.albumArt)
 
 
 @router.post("/{song_id}/favorite", response_model=ToggleFavoriteResponse)
-def toggle_favorite(song_id: int):
+def toggle_favorite(song_id: str):
     result = db.toggle_favorite(song_id)
     if not result:
         raise HTTPException(status_code=404, detail="Song not found")
@@ -171,7 +205,7 @@ def toggle_favorite(song_id: int):
 
 
 @router.delete("/{song_id}", response_model=DeleteResponse)
-def delete_song(song_id: int):
+def delete_song(song_id: str):
     paths = db.delete_song(song_id)
     if paths is None:
         raise HTTPException(status_code=404, detail="Song not found")
@@ -196,4 +230,5 @@ def delete_song(song_id: int):
                 except Exception as e:
                     print(f"Error deleting album art: {e}")
 
+    log_app_event("song_deleted", "Deleted song from library", details={"track_id": song_id, "file": file_path})
     return DeleteResponse(status="success", message="Song deleted from library")
