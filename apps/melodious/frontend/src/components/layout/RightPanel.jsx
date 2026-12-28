@@ -1,9 +1,17 @@
-import React, { use } from 'react';
+import React from 'react';
 import SongCover from '../shared/SongCover';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../../stores/usePlayerStore';
 
 const RightPanel = () => {
-  const { getNextSongInfo, currentSong, defaultCurrentArt, defaultNextArt } = use(PlayerContext);
+  const getNextSongInfo = usePlayerStore((s) => s.getNextSongInfo);
+  const currentSong = usePlayerStore(selectCurrentSong);
+  const defaultCurrentArt = usePlayerStore((s) => s.defaultCurrentArt);
+  const defaultNextArt = usePlayerStore((s) => s.defaultNextArt);
+  usePlayerStore((s) => s.currentSongIndex);
+  usePlayerStore((s) => s.activeQueue);
+  usePlayerStore((s) => s.songs);
+  usePlayerStore((s) => s.isShuffled);
+  usePlayerStore((s) => s.shufflePointer);
 
   const nextSong = getNextSongInfo();
 

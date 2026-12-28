@@ -11,7 +11,7 @@ const Playlists = () => {
             <div className="playlist-info">
               <span className="playlist-title">{title}</span>
             </div>
-            <button type="button" className="playPauseBtn"><img src="/assets/images/ui/play.png" alt="Play" /></button>
+            {/* <button type="button" className="playPauseBtn"><img src="/assets/images/ui/play.png" alt="Play" /></button> */}
           </div>
         ))}
       </div>
@@ -24,7 +24,7 @@ const Playlists = () => {
             <div className="playlist-info">
               <span className="playlist-title">{title}</span>
             </div>
-            <button type="button" className="playPauseBtn"><img src="/assets/images/ui/play.png" alt="Play" /></button>
+            {/* <button type="button" className="playPauseBtn"><img src="/assets/images/ui/play.png" alt="Play" /></button> */}
           </div>
         ))}
       </div>

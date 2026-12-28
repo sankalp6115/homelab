@@ -3,9 +3,10 @@ from .songs import SongResponse, DeleteResponse
 
 
 class PlaylistResponse(BaseModel):
-    id:     int
-    name:   str
-    poster: str | None = None
+    id:      int | str
+    name:    str
+    poster:  str | None = None
+    isSmart: bool       = False
 
 
 class PlaylistDetailResponse(PlaylistResponse):

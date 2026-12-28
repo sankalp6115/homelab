@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef, use } from 'react';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSettingsStore } from '../../stores/useSettingsStore';
 
 const EasterEggs = () => {
-  const { setIsOnekoEnabled } = use(PlayerContext);
+  const setIsOnekoEnabled = useSettingsStore((s) => s.setIsOnekoEnabled);
   const [cheatMode, setCheatMode] = useState(false);
   const sequenceRef = useRef([]);
   const konami = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];

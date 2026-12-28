@@ -1,11 +1,12 @@
-import React, { useState, use, useEffect, useRef } from 'react';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import React, { useState, useEffect, useRef } from 'react';
+import { usePlayerStore } from '../../stores/usePlayerStore';
 import Searchbar from '../shared/Searchbar.jsx';
 
 const Navbar = ({ onToggleSidebar }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const clickCount = useRef(0);
-  const { searchQuery, setSearchQuery } = use(PlayerContext);
+  const searchQuery = usePlayerStore((s) => s.searchQuery);
+  const setSearchQuery = usePlayerStore((s) => s.setSearchQuery);
   const [localSearch, setLocalSearch] = useState(searchQuery);
 
   useEffect(() => {

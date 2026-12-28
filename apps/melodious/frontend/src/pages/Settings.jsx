@@ -1,10 +1,18 @@
-import React, { use, useEffect, useState } from 'react';
-import { PlayerContext } from '../contexts/PlayerContext';
+import React, { useEffect, useState } from 'react';
+import { usePlayerStore } from '../stores/usePlayerStore';
+import { useSettingsStore } from '../stores/useSettingsStore';
 import '../styles/Settings.css';
 import { buildApiUrl } from '../utils/api';
 
 const Settings = () => {
-  const { setPlaybackRate, playbackRate, isOnekoEnabled, setIsOnekoEnabled, apiBase, updateApiBase, wallpaper, updateWallpaper } = use(PlayerContext);
+  const playbackRate = usePlayerStore((s) => s.playbackRate);
+  const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
+  const isOnekoEnabled = useSettingsStore((s) => s.isOnekoEnabled);
+  const setIsOnekoEnabled = useSettingsStore((s) => s.setIsOnekoEnabled);
+  const apiBase = useSettingsStore((s) => s.apiBase);
+  const updateApiBase = useSettingsStore((s) => s.updateApiBase);
+  const wallpaper = useSettingsStore((s) => s.wallpaper);
+  const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
   const [isSpeedEnabled, setIsSpeedEnabled] = useState(false);
   const [wallpaperArray, setWallpaperArray] = useState([]);
   const [backendIp, setBackendIp] = useState(apiBase || '');

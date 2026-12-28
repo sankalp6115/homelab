@@ -1,10 +1,11 @@
-import React, { use, useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Volume, Volume1, Volume2, VolumeX } from 'lucide-react';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import { usePlayerStore } from '../../stores/usePlayerStore';
 import '../../styles/volumeControl.css';
 
 const VolumeControl = () => {
-  const { volume, setVolume } = use(PlayerContext);
+  const volume = usePlayerStore((s) => s.volume);
+  const setVolume = usePlayerStore((s) => s.setVolume);
   const [prevVolume, setPrevVolume] = useState(40);
   const [isDragging, setIsDragging] = useState(false);
 

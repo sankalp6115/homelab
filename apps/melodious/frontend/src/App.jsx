@@ -1,6 +1,8 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { PlayerProvider } from './contexts/PlayerContext';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './lib/queryClient';
+import AudioEngine from './components/player/AudioEngine';
 import Layout from './components/layout/Layout';
 import Oneko from './components/shared/Oneko.jsx';
 
@@ -26,7 +28,8 @@ const Loading = () => <div className="loading-screen">Loading Melodious…</div>
 
 function App() {
   return (
-    <PlayerProvider>
+    <QueryClientProvider client={queryClient}>
+      <AudioEngine />
       <BrowserRouter>
         <div className="app-container" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
           <Suspense fallback={<Loading />}>
@@ -52,7 +55,7 @@ function App() {
           </Suspense>
         </div>
       </BrowserRouter>
-    </PlayerProvider>
+    </QueryClientProvider>
   );
 }
 

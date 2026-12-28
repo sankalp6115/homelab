@@ -16,9 +16,21 @@ from utils.path_resolver import get_songs_dir, get_assets_dir
 from utils.hashing import save_and_hash_upload
 from utils.logging_config import log_app_event
 from utils.incremental_sync import scan_new_songs
+from utils.audio_strip import strip_embedded_art
 
 router   = APIRouter()
 SONGS_DIR = get_songs_dir()
+DEFAULT_STREAM_CHUNK_BYTES = 1024 * 1024
+
+
+def _get_stream_chunk_bytes() -> int:
+    raw = os.getenv("MELODIOUS_STREAM_CHUNK_BYTES")
+    if raw is None or raw.strip() == "":
+        return DEFAULT_STREAM_CHUNK_BYTES
+    val = int(raw.strip())
+    if val <= 0:
+        raise ValueError(f"MELODIOUS_STREAM_CHUNK_BYTES must be > 0, got {val}")
+    return val
 
 
 # ---------- HELPERS (file I/O only — no DB) ----------
@@ -46,7 +58,7 @@ def _unique_path(directory: Path, filename: str) -> Path:
 def _save_and_hash_audio(upload: UploadFile, directory: Path) -> tuple[Path, str]:
     directory.mkdir(parents=True, exist_ok=True)
     target = _unique_path(directory, sanitize_filename(upload.filename))
-    file_hash = save_and_hash_upload(upload, target)
+    file_hash = save_and_hash_upload(upload, target,chunk_size = 2 * 1024 * 1024)
     return target, file_hash
 
 
@@ -83,15 +95,29 @@ def stream_song(filename: str, request: Request):
     if not file_path.exists():
         raise HTTPException(status_code=404, detail=f"File not found: {filename}")
 
-    file_size    = os.path.getsize(file_path)
-    range_header = request.headers.get("range")
-    start, end   = 0, file_size - 1
+    file_size        = os.path.getsize(file_path)
+    range_header     = request.headers.get("range")
+    read_chunk_bytes = _get_stream_chunk_bytes()
 
     if range_header:
         parts = range_header.replace("bytes=", "").split("-")
-        start = int(parts[0])
-        if parts[1]:
-            end = int(parts[1])
+        start = int(parts[0]) if parts[0] else 0
+        if len(parts) > 1 and parts[1]:
+            end = min(file_size - 1, int(parts[1]))
+        else:
+            # Cap open-ended Range: bytes=X- requests to MELODIOUS_STREAM_CHUNK_BYTES
+            end = min(file_size - 1, start + read_chunk_bytes - 1)
+
+        if start >= file_size or start > end:
+            raise HTTPException(
+                status_code=416,
+                detail="Requested Range Not Satisfiable",
+                headers={"Content-Range": f"bytes */{file_size}"},
+            )
+        status_code = 206
+    else:
+        start, end = 0, file_size - 1
+        status_code = 200
 
     chunk_size = end - start + 1
 
@@ -100,7 +126,7 @@ def stream_song(filename: str, request: Request):
             f.seek(start)
             remaining = chunk_size
             while remaining > 0:
-                chunk = f.read(min(1024 * 1024, remaining))
+                chunk = f.read(min(read_chunk_bytes, remaining))
                 if not chunk:
                     break
                 remaining -= len(chunk)
@@ -108,12 +134,14 @@ def stream_song(filename: str, request: Request):
 
     content_type, _ = mimetypes.guess_type(file_path)
     headers = {
-        "Content-Range":  f"bytes {start}-{end}/{file_size}",
         "Accept-Ranges":  "bytes",
         "Content-Length": str(chunk_size),
         "Content-Type":   content_type or "audio/mpeg",
     }
-    return StreamingResponse(iter_file(), status_code=206, headers=headers)
+    if status_code == 206:
+        headers["Content-Range"] = f"bytes {start}-{end}/{file_size}"
+
+    return StreamingResponse(iter_file(), status_code=status_code, headers=headers)
 
 
 @router.post("/scan")
@@ -192,7 +220,12 @@ async def upload_song(
         audio_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Database insertion failed: {e}")
 
-    log_app_event("song_uploaded", f"Uploaded song: {song.title}", details={"track_id": song.id, "file": song.file})
+    stripped = strip_embedded_art(audio_path)
+    log_app_event(
+        "song_uploaded",
+        f"Uploaded song: {song.title}",
+        details={"track_id": song.id, "file": song.file, "embedded_art_stripped": stripped},
+    )
     return UploadSongResponse(status="success", song_id=song.id, file_path=song.file, album_art=song.albumArt)
 
 

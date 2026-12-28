@@ -26,6 +26,9 @@ div.context-menu-container {
     letter-spacing: 1px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
     margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .context-menu-option {

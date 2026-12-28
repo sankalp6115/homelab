@@ -1,5 +1,6 @@
-import React, { use, useEffect, useMemo, useRef } from 'react';
-import { PlayerContext, PlayerProgressContext } from '../contexts/PlayerContext';
+import React, { useEffect, useMemo, useRef } from 'react';
+import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
+import { useProgressStore } from '../stores/useProgressStore';
 import { RadarVisualizer } from '@aura3d/js/ui/RadarVisualizer.js';
 import { UIController } from '@aura3d/js/ui/UIController.js';
 import rawAuraCss from '@aura3d/css/style.css?inline';
@@ -91,15 +92,15 @@ function buildScopedCss(cssText) {
 }
 
 const Tuner = () => {
-  const {
-    auraEngine,
-    currentSong,
-    isPlaying,
-    volume,
-    setVolume,
-    togglePlayPause,
-  } = use(PlayerContext);
-  const { currentTime, duration, seek } = use(PlayerProgressContext);
+  const auraEngine = usePlayerStore((s) => s.auraEngine);
+  const currentSong = usePlayerStore(selectCurrentSong);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const volume = usePlayerStore((s) => s.volume);
+  const setVolume = usePlayerStore((s) => s.setVolume);
+  const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
+  const seek = usePlayerStore((s) => s.seek);
+  const currentTime = useProgressStore((s) => s.currentTime);
+  const duration = useProgressStore((s) => s.duration);
 
   const uiRef = useRef(null);
   const latestCallbacksRef = useRef({});

@@ -1,12 +1,16 @@
-import React, { useState, use, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Mic, MicOff } from 'lucide-react';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import { usePlayerStore } from '../../stores/usePlayerStore';
 
 const VoiceControl = () => {
-  const {
-    togglePlayPause, nextSong, prevSong, volume, setVolume,
-    setIsShuffled, setIsLooped, isPlaying
-  } = use(PlayerContext);
+  const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
+  const nextSong = usePlayerStore((s) => s.nextSong);
+  const prevSong = usePlayerStore((s) => s.prevSong);
+  const volume = usePlayerStore((s) => s.volume);
+  const setVolume = usePlayerStore((s) => s.setVolume);
+  const setIsShuffled = usePlayerStore((s) => s.setIsShuffled);
+  const setIsLooped = usePlayerStore((s) => s.setIsLooped);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
 
   const [isListening, setIsListening] = useState(false);
   const [recognition, setRecognition] = useState(null);

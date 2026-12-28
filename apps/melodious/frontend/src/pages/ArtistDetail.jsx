@@ -1,7 +1,7 @@
-import React, { useEffect, useState, use, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import SongCover from '../components/shared/SongCover';
 import { useParams } from 'react-router-dom';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
 import '../styles/artists.css';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
@@ -10,7 +10,9 @@ import { prepareLibraryImage } from '../utils/libraryImage';
 
 const ArtistDetail = () => {
     const { id } = useParams();
-    const { playSong, isPlaying, currentSongIndex, activeQueue, currentSong } = use(PlayerContext);
+    const playSong = usePlayerStore((s) => s.playSong);
+    const isPlaying = usePlayerStore((s) => s.isPlaying);
+    const currentSong = usePlayerStore(selectCurrentSong);
     const [artist, setArtist] = useState(null);
     const [headerBg, setHeaderBg] = useState('linear-gradient(to right, #333, #111)');
     const imgRef = useRef(null);
