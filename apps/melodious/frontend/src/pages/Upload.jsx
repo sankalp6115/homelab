@@ -1,7 +1,7 @@
-import React, { useState, useRef, useContext } from 'react';
+import React, { useState, useRef } from 'react';
 import { parseID3 } from '../utils/id3Parser';
 import { prepareLibraryImage } from '../utils/libraryImage';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { useLibraryRefetch } from '../hooks/useLibraryQueries';
 import {buildApiUrl} from '../utils/api';
 
 import "../styles/upload.css";
@@ -21,7 +21,7 @@ const Upload = () => {
     const [isDragging, setIsDragging] = useState(false);
     const [toast, setToast] = useState(null);
     const fileInputRef = useRef(null);
-    const { refetchSongs } = useContext(PlayerContext);
+    const { refetchSongs } = useLibraryRefetch();
 
     const showToast = (message, type = 'info') => {
         setToast({ message, type });

@@ -1,16 +1,16 @@
-import React, { useRef, useEffect, use } from 'react';
+import React, { useRef, useEffect } from 'react';
 import AudioMotionAnalyzer from 'audiomotion-analyzer';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../../stores/usePlayerStore';
 
 const Visualizer = () => {
-    const { audioRef, currentSong, auraEngine } = use(PlayerContext);
+    const audioElement = usePlayerStore((s) => s.audioEl);
+    const currentSong = usePlayerStore(selectCurrentSong);
+    const auraEngine = usePlayerStore((s) => s.auraEngine);
     const containerRef = useRef(null);
     const analyzerRef = useRef(null);
 
     useEffect(() => {
-        if (!audioRef || !audioRef.current || !containerRef.current || !auraEngine) return;
-
-        const audioElement = audioRef.current;
+        if (!audioElement || !containerRef.current || !auraEngine) return;
 
         // Share the MediaElementSourceNode / Aura3D output created in PlayerContext
         // so Web Audio never attempts a duplicate createMediaElementSource(audioElement).
@@ -66,7 +66,7 @@ const Visualizer = () => {
             // Since the exact same audio tag lives on in PlayerContext, destroying its paired AudioContext
             // permanently breaks its ability to be visualized again natively.
         };
-    }, [audioRef, currentSong, auraEngine]);
+    }, [audioElement, currentSong, auraEngine]);
 
     return (
         <div ref={containerRef} className="visualiser-elmt" style={{ flex: 1, height: '100px', margin: '0 15px', minWidth: '100px', display: 'flex', alignItems: 'center' }}></div>

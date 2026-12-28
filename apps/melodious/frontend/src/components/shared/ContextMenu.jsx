@@ -1,18 +1,16 @@
-import React, { use, useState, useEffect } from 'react';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import React, { useState, useEffect } from 'react';
+import { usePlayerStore } from '../../stores/usePlayerStore';
+import { usePlaylists, useLibraryRefetch } from '../../hooks/useLibraryQueries';
 import { buildApiUrl } from '../../utils/api';
 import "../../styles/ContextMenu.css";
 
 const ContextMenu = () => {
-    const {
-        songs,
-        playlists,
-        refetchPlaylists,
-        refetchSongs,
-        playSong,
-        addToQueueNext,
-        addToQueueLast
-    } = use(PlayerContext);
+    const songs = usePlayerStore((s) => s.songs);
+    const playSong = usePlayerStore((s) => s.playSong);
+    const addToQueueNext = usePlayerStore((s) => s.addToQueueNext);
+    const addToQueueLast = usePlayerStore((s) => s.addToQueueLast);
+    const { data: playlists = [] } = usePlaylists();
+    const { refetchPlaylists, refetchSongs } = useLibraryRefetch();
 
     const [menuData, setMenuData] = useState({
         visible: false,
@@ -53,10 +51,12 @@ const ContextMenu = () => {
                     });
                 }
             } else if (playlistCard) {
-                e.preventDefault();
                 const playlistId = playlistCard.getAttribute('data-playlist-id');
                 const playlistName = playlistCard.getAttribute('data-playlist-name');
+                const targetPlaylist = playlists.find(p => String(p.id) === String(playlistId));
+                if (targetPlaylist?.isSmart) return;
 
+                e.preventDefault();
                 setMenuData({
                     visible: true,
                     type: 'playlist',
@@ -264,7 +264,7 @@ const ContextMenu = () => {
                             <span className='context-menu-option has-submenu'>
                                 <span className="menu-icon"></span> Add to Playlist
                                 <div className="context-submenu">
-                                    {playlists.map(pl => (
+                                    {playlists.filter(pl => !pl.isSmart).map(pl => (
                                         <div
                                             key={pl.id}
                                             className="context-submenu-option"
@@ -280,7 +280,7 @@ const ContextMenu = () => {
                             </span>
 
                             {/* Remove from Playlist (if applicable) */}
-                            {menuData.inPlaylistId && (
+                            {menuData.inPlaylistId && !playlists.find(p => String(p.id) === String(menuData.inPlaylistId))?.isSmart && (
                                 <span
                                     className='context-menu-option'
                                     role="button"

@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, use } from 'react';
-import { PlayerContext } from '../../contexts/PlayerContext';
+import React, { useEffect, useRef } from 'react';
+import { useSettingsStore } from '../../stores/useSettingsStore';
 
 const Oneko = () => {
-    const { isOnekoEnabled } = use(PlayerContext);
+    const isOnekoEnabled = useSettingsStore((s) => s.isOnekoEnabled);
     const nekoRef = useRef(null);
 
     useEffect(() => {

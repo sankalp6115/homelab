@@ -1,7 +1,8 @@
-import React, { use, useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import SongCover from '../shared/SongCover';
 import { useMediaSessionMetadata } from '../../utils/useMediaSessionMetadata';
-import { PlayerContext, PlayerProgressContext } from '../../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong, parseLyrics } from '../../stores/usePlayerStore';
+import { useProgressStore } from '../../stores/useProgressStore';
 import { ListMusic } from 'lucide-react';
 import VoiceControl from '../shared/VoiceControl';
 import Visualizer from '../shared/Visualizer';
@@ -24,18 +25,29 @@ const TransportIcon = ({ name, className = '', ...props }) => (
 );
 
 const PlayerControl = () => {
-  const {
-    songs, currentSongIndex, isPlaying, togglePlayPause,
-    nextSong, prevSong, volume, setVolume,
-    isShuffled, setIsShuffled,
-    isLooped, setIsLooped, playbackRate, setPlaybackRate,
-    is3dEnabled, toggle3d,
-    parsedLyrics, currentSong, defaultCurrentArt
-  } = use(PlayerContext);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const togglePlayPause = usePlayerStore((s) => s.togglePlayPause);
+  const nextSong = usePlayerStore((s) => s.nextSong);
+  const prevSong = usePlayerStore((s) => s.prevSong);
+  const isShuffled = usePlayerStore((s) => s.isShuffled);
+  const setIsShuffled = usePlayerStore((s) => s.setIsShuffled);
+  const isLooped = usePlayerStore((s) => s.isLooped);
+  const setIsLooped = usePlayerStore((s) => s.setIsLooped);
+  const is3dEnabled = usePlayerStore((s) => s.is3dEnabled);
+  const toggle3d = usePlayerStore((s) => s.toggle3d);
+  const currentSong = usePlayerStore(selectCurrentSong);
+  const defaultCurrentArt = usePlayerStore((s) => s.defaultCurrentArt);
+  const lyrics = usePlayerStore((s) => s.lyrics);
 
-  const {
-    currentTime, duration, seek
-  } = use(PlayerProgressContext);
+  const parsedLyrics = useMemo(() => {
+    if (!currentSong) return [];
+    const found = lyrics.find((l) => String(l.song_id) === String(currentSong.id));
+    return found ? parseLyrics(found.lyrics) : [];
+  }, [currentSong, lyrics]);
+
+  const currentTime = useProgressStore((s) => s.currentTime);
+  const duration = useProgressStore((s) => s.duration);
+  const seek = usePlayerStore((s) => s.seek);
 
   const [lyricsOpen, setLyricsOpen] = useState(false);
   const [showVolume, setShowVolume] = useState(false);
@@ -110,7 +122,7 @@ const PlayerControl = () => {
                 <TransportIcon name="pause" data-visible={isPlaying} />
               </span>
             </button>
-            <button type="button" className="control_button" id="nextBtn" onClick={nextSong}
+            <button type="button" className="control_button" id="nextBtn" onClick={() => nextSong('skipped')}
               aria-label="Next track" title="Next track">
               <TransportIcon name="next" />
             </button>

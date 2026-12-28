@@ -1,16 +1,14 @@
-import React, { use, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import SongCover from '../components/shared/SongCover';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
 import { getAssetUrl } from '../utils/assets';
 import '../styles/playlist-detail.css'; // Reusing table styles
 
 const Favourites = () => {
-    const {
-        songs,
-        playSong,
-        isPlaying,
-        currentSong
-    } = use(PlayerContext);
+    const songs = usePlayerStore((s) => s.songs);
+    const playSong = usePlayerStore((s) => s.playSong);
+    const isPlaying = usePlayerStore((s) => s.isPlaying);
+    const currentSong = usePlayerStore(selectCurrentSong);
 
     // Filter songs that are favorited
     const favouriteSongs = useMemo(() => {

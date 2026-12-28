@@ -1,10 +1,14 @@
-import React, { use, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import SongCover from '../components/shared/SongCover';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
 import { useSongHoverHighlight } from '../utils/useSongHoverHighlight';
 
 const Explore = () => {
-  const { songs, playSong, currentSongIndex, isPlaying, searchResults, currentSong } = use(PlayerContext);
+  const songs = usePlayerStore((s) => s.songs);
+  const playSong = usePlayerStore((s) => s.playSong);
+  const isPlaying = usePlayerStore((s) => s.isPlaying);
+  const searchResults = usePlayerStore((s) => s.searchResults);
+  const currentSong = usePlayerStore(selectCurrentSong);
   const { containerRef, highlightRef, onPointerMove, onPointerLeave } = useSongHoverHighlight();
 
   useEffect(() => {

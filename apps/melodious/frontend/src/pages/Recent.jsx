@@ -1,19 +1,18 @@
-import React, { use, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import SongCover from '../components/shared/SongCover';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
+import { useSettingsStore } from '../stores/useSettingsStore';
 import { getAssetUrl } from '../utils/assets';
 import '../styles/playlist-detail.css';
 
 const Recent = () => {
-    const {
-        songs,
-        recentSongIds,
-        playSong,
-        isPlaying,
-        currentSong,
-        maxRecents,
-        setMaxRecents
-    } = use(PlayerContext);
+    const songs = usePlayerStore((s) => s.songs);
+    const recentSongIds = usePlayerStore((s) => s.recentSongIds);
+    const playSong = usePlayerStore((s) => s.playSong);
+    const isPlaying = usePlayerStore((s) => s.isPlaying);
+    const currentSong = usePlayerStore(selectCurrentSong);
+    const maxRecents = useSettingsStore((s) => s.maxRecents);
+    const setMaxRecents = useSettingsStore((s) => s.setMaxRecents);
 
     // Filter and sort songs based on recent IDs
     const recentSongs = useMemo(() => {

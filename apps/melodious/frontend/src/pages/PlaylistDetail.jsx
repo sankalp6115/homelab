@@ -1,7 +1,7 @@
-import React, { useEffect, useState, use, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import SongCover from '../components/shared/SongCover';
 import { useParams } from 'react-router-dom';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
 import { useSongHoverHighlight } from '../utils/useSongHoverHighlight';
@@ -10,7 +10,9 @@ import '../styles/playlist-detail.css';
 
 const PlaylistDetail = () => {
     const { id } = useParams();
-    const { playSong, isPlaying, currentSongIndex, activeQueue, currentSong } = use(PlayerContext);
+    const playSong = usePlayerStore((s) => s.playSong);
+    const isPlaying = usePlayerStore((s) => s.isPlaying);
+    const currentSong = usePlayerStore(selectCurrentSong);
     const [playlist, setPlaylist] = useState(null);
     const [headerBg, setHeaderBg] = useState('linear-gradient(to right, #333, #111)');
     const imgRef = useRef(null);
@@ -81,7 +83,7 @@ const PlaylistDetail = () => {
                         />
                     </div>
                     <div className="hero-info">
-                        <span className="info-badge">Playlist</span>
+                        <span className="info-badge">{playlist.isSmart ? 'Smart Playlist' : 'Playlist'}</span>
                         <h1 className="playlist-name">{playlist.name}</h1>
                         <p className="playlist-meta">
                             80,000+ Monthly Listeners • {playlist.songs.length} Tracks

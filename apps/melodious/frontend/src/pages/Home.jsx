@@ -1,13 +1,14 @@
-import React, { useContext, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PlayerContext } from '../contexts/PlayerContext';
+import { usePlaylists, useLibraryRefetch } from '../hooks/useLibraryQueries';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
 import { prepareLibraryImage } from '../utils/libraryImage';
 import '../styles/home.css';
 
 const Home = () => {
-  const { playlists, refetchPlaylists } = useContext(PlayerContext);
+  const { data: playlists = [] } = usePlaylists();
+  const { refetchPlaylists } = useLibraryRefetch();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [playlistName, setPlaylistName] = useState("");
   const [posterFile, setPosterFile] = useState(null);
