@@ -2,9 +2,19 @@ from sqlalchemy import select, func, delete
 from sqlalchemy.orm import selectinload
 
 from .database import get_session
+from .history import get_forgotten_favorites
 from models.database import Playlist, Song, playlist_songs
 from models.playlists import PlaylistResponse, PlaylistDetailResponse, CreatePlaylistResponse
 from models.songs import SongResponse
+
+
+SMART_PLAYLISTS = {
+    "forgotten-favorites": {
+        "name": "Forgotten Favorites",
+        "poster": "/assets/images/icons/forgotten_favorite.jpeg",
+        "fetcher": lambda: get_forgotten_favorites(days=30, min_plays=3, limit=50),
+    },
+}
 
 
 # ---------- Internal ----------
@@ -28,14 +38,38 @@ def _song_to_response(song: Song) -> SongResponse:
 # ---------- Queries ----------
 
 def list_playlists() -> list[PlaylistResponse]:
+    smart = [
+        PlaylistResponse(id=pid, name=meta["name"], poster=meta["poster"], isSmart=True)
+        for pid, meta in SMART_PLAYLISTS.items()
+    ]
     with get_session() as session:
         playlists = session.scalars(select(Playlist).order_by(Playlist.name)).all()
-        return [PlaylistResponse(id=p.id, name=p.name, poster=p.poster) for p in playlists]
+        user_playlists = [
+            PlaylistResponse(id=p.id, name=p.name, poster=p.poster, isSmart=False)
+            for p in playlists
+        ]
+    return smart + user_playlists
 
 
-def get_playlist(playlist_id: int) -> PlaylistDetailResponse | None:
+def get_playlist(playlist_id: int | str) -> PlaylistDetailResponse | None:
+    smart_key = str(playlist_id)
+    if smart_key in SMART_PLAYLISTS:
+        meta = SMART_PLAYLISTS[smart_key]
+        return PlaylistDetailResponse(
+            id=smart_key,
+            name=meta["name"],
+            poster=meta["poster"],
+            isSmart=True,
+            songs=meta["fetcher"](),
+        )
+
+    try:
+        numeric_id = int(playlist_id)
+    except (TypeError, ValueError):
+        return None
+
     with get_session() as session:
-        playlist = session.get(Playlist, playlist_id)
+        playlist = session.get(Playlist, numeric_id)
         if not playlist:
             return None
 
@@ -44,7 +78,7 @@ def get_playlist(playlist_id: int) -> PlaylistDetailResponse | None:
             select(Song, playlist_songs.c.position)
             .join(playlist_songs, Song.id == playlist_songs.c.song_id)
             .options(selectinload(Song.artists))
-            .where(playlist_songs.c.playlist_id == playlist_id)
+            .where(playlist_songs.c.playlist_id == numeric_id)
             .order_by(playlist_songs.c.position)
         ).all()
 
@@ -52,6 +86,7 @@ def get_playlist(playlist_id: int) -> PlaylistDetailResponse | None:
             id=playlist.id,
             name=playlist.name,
             poster=playlist.poster,
+            isSmart=False,
             songs=[_song_to_response(s) for s, _ in ordered],
         )
 

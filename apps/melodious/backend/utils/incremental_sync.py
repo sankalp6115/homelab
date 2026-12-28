@@ -9,6 +9,7 @@ from tools.library_sync import extract_metadata
 from utils.hashing import compute_file_hash
 from utils.logging_config import log_app_event
 from utils.path_resolver import get_songs_dir
+from utils.audio_strip import strip_embedded_art
 
 SUPPORTED_EXTENSIONS = {".mp3", ".flac", ".ogg", ".wav", ".m4a", ".mp4", ".opus"}
 
@@ -52,7 +53,6 @@ def scan_new_songs() -> dict:
         with get_session() as session:
             existing = session.get(Song, file_hash)
             if existing:
-                # Same audio content moved/renamed on disk -> update path in-place
                 if existing.file_path != rel_path:
                     existing.file_path = rel_path
                     session.commit()
@@ -79,6 +79,7 @@ def scan_new_songs() -> dict:
                 artist_names=meta["artists"],
             )
         )
+        strip_embedded_art(file_path)
         added += 1
 
     summary = {"added": added, "relocated": relocated, "skipped": skipped}

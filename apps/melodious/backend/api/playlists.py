@@ -28,7 +28,7 @@ def get_playlists():
 
 
 @router.get("/{playlist_id}", response_model=PlaylistDetailResponse)
-def get_playlist(playlist_id: int):
+def get_playlist(playlist_id: str):
     playlist = db.get_playlist(playlist_id)
     if not playlist:
         raise HTTPException(status_code=404, detail="Playlist not found")
