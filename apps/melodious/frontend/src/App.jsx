@@ -26,51 +26,38 @@ const ContextMenu = lazy(() => import('./components/shared/ContextMenu'));
 
 const Loading = () => <div className="loading-screen">Loading Melodious…</div>;
 
-const RouteCurtain = ({ routeKey }) => {
+const RouteProgressSweep = ({ routeKey }) => {
   const isFirstRender = React.useRef(true);
-  const [curtainKey, setCurtainKey] = React.useState(null);
+  const [sweepKey, setSweepKey] = React.useState(null);
 
   React.useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
       return;
     }
-    setCurtainKey(routeKey + '-' + Date.now());
+    setSweepKey(routeKey + '-' + Date.now());
   }, [routeKey]);
 
   return (
     <AnimatePresence>
-      {curtainKey && (
+      {sweepKey && (
         <motion.div
-          key={curtainKey}
-          initial={{
-            x: '-115%',
-            borderTopRightRadius: '50% 60%',
-            borderBottomRightRadius: '50% 60%',
-            borderTopLeftRadius: '0%',
-            borderBottomLeftRadius: '0%',
-          }}
-          animate={{
-            x: ['-115%', '0%', '115%'],
-            borderTopRightRadius: ['50% 60%', '0%', '0%'],
-            borderBottomRightRadius: ['50% 60%', '0%', '0%'],
-            borderTopLeftRadius: ['0%', '0%', '50% 60%'],
-            borderBottomLeftRadius: ['0%', '0%', '50% 60%'],
-          }}
-          transition={{
-            duration: 0.62,
-            times: [0, 0.45, 1],
-            ease: [0.76, 0, 0.24, 1],
-          }}
-          onAnimationComplete={() => setCurtainKey(null)}
+          key={sweepKey}
+          initial={{ scaleX: 0, opacity: 1 }}
+          animate={{ scaleX: [0, 1, 1], opacity: [1, 1, 0] }}
+          transition={{ duration: 0.45, times: [0, 0.65, 1], ease: [0.22, 1, 0.36, 1] }}
+          onAnimationComplete={() => setSweepKey(null)}
           style={{
             position: 'fixed',
-            inset: 0,
-            zIndex: 9998,
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '2.5px',
+            transformOrigin: 'left center',
+            background: 'linear-gradient(90deg, #00d2ff, #7beaff, #ff4ecd)',
+            boxShadow: '0 0 12px rgba(0, 210, 255, 0.85)',
+            zIndex: 9999,
             pointerEvents: 'none',
-            background: 'linear-gradient(135deg, #070b14 0%, #0f172a 55%, #1e293b 100%)',
-            boxShadow: '0 0 60px rgba(0, 210, 255, 0.18)',
-            willChange: 'transform, border-radius',
           }}
         />
       )}
@@ -82,16 +69,16 @@ const AnimatedRoutes = () => {
   const location = useLocation();
   return (
     <>
-      <RouteCurtain routeKey={location.pathname} />
+      <RouteProgressSweep routeKey={location.pathname} />
       <div style={{ position: 'relative', flex: 1, width: '100%', overflow: 'hidden' }}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18, ease: 'easeInOut' }}
-            style={{ width: '100%', height: '100%' }}
+            initial={{ opacity: 0, y: 12, scale: 0.988 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.992 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            style={{ width: '100%', height: '100%', willChange: 'transform, opacity' }}
           >
             <Routes location={location}>
               <Route path="/" element={<Layout />}>
