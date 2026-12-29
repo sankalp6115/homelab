@@ -116,65 +116,44 @@ const Home = () => {
               visible: { transition: { staggerChildren: 0.045 } },
             }}
           >
-            {playlists.map(pl => (
-              <motion.div
-                key={pl.id}
-                variants={{
-                  hidden: { opacity: 0, y: 14, scale: 0.96 },
-                  visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
-                }}
-                whileHover={{ y: -6, scale: 1.025 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-              >
-                <Link
-                  to={`/playlist/${pl.id}`}
-                  className="playlist-card-link"
-                  data-playlist-id={pl.id}
-                  data-playlist-name={pl.name}
+            {playlists.map(pl => {
+              return (
+                <motion.div
+                  key={pl.id}
+                  variants={{
+                    hidden: { opacity: 0, y: 14, scale: 0.96 },
+                    visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
+                  }}
+                  whileHover={{ y: 0, scale: 1.025 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                 >
-                  <div className="playlist-card">
-                    <div className="playlist-poster" style={{ position: 'relative' }}>
-                      {pl.isSmart && (
-                        <span
-                          style={{
-                            position: 'absolute',
-                            top: 8,
-                            left: 8,
-                            zIndex: 2,
-                            padding: '3px 8px',
-                            borderRadius: '999px',
-                            fontSize: '10px',
-                            fontWeight: 700,
-                            letterSpacing: '0.6px',
-                            background: 'linear-gradient(135deg, rgba(88, 28, 135, 0.9), rgba(190, 24, 93, 0.9))',
-                            color: '#fde047',
-                            border: '1px solid rgba(253, 224, 71, 0.45)',
-                            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.45)',
-                            backdropFilter: 'blur(6px)',
-                          }}
-                        >
-                          ✨ SMART MIX
-                        </span>
-                      )}
-                      <img
-                        src={getAssetUrl(pl.poster)}
-                        alt={pl.name}
-                        loading="lazy"
-                        onError={(e) => { 
-                          if (e.target.dataset.errorHandled) return;
-                          e.target.dataset.errorHandled = true;
-                          e.target.src = getAssetUrl(`playlist-posters/fallback/playlist-poster1.jpeg`); 
-                        }}
-                      />
-                      <div className="playlist-overlay">
-                        <span className="playlist-title">{pl.name}</span>
+                  <Link
+                    to={`/playlist/${pl.id}`}
+                    className="playlist-card-link"
+                    data-playlist-id={pl.id}
+                    data-playlist-name={pl.name}
+                  >
+                    <div className="playlist-card">
+                      <div className="playlist-poster" style={{ position: 'relative' }}>
+                        <img
+                          src={getAssetUrl(pl.poster)}
+                          alt={pl.name}
+                          loading="lazy"
+                          onError={(e) => {
+                            if (e.target.dataset.errorHandled) return;
+                            e.target.dataset.errorHandled = true;
+                            e.target.src = getAssetUrl(`playlist-posters/fallback/playlist-poster1.jpeg`);
+                          } } />
+                        <div className="playlist-overlay">
+                          <span className="playlist-title">{pl.name}</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
+                  </Link>
+                </motion.div>
+              );
+            })}
           </motion.div>
         </section>
 

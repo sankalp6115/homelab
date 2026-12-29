@@ -20,7 +20,7 @@ const LIBRARY_ITEMS = [
 const SidebarLink = ({ item, isActive, onClick }) => {
   const IconComp = item.lucide;
   return (
-    <motion.div whileHover={{ x: 4 }} whileTap={{ scale: 0.97 }} transition={{ duration: 0.14 }}>
+    <motion.div whileTap={{ scale: 0.97 }} transition={{ duration: 0.14 }}>
       <NavLink
         className="left-menu-option"
         to={item.to}
@@ -38,6 +38,7 @@ const SidebarLink = ({ item, isActive, onClick }) => {
               cornerShape: 'squircle',
               background: 'linear-gradient(90deg, rgba(255, 59, 92, 0.85), rgba(255, 59, 92, 0.12))',
               borderLeft: '3px solid #ff3b5c',
+              padding: '10px',
               zIndex: 0,
               pointerEvents: 'none',
             }}
