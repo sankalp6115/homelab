@@ -33,11 +33,10 @@ const SidebarLink = ({ item, isActive, onClick }) => {
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
             style={{
               position: 'absolute',
-              inset: 0,
-              borderRadius: '10px',
-              background: 'linear-gradient(90deg, rgba(0, 210, 255, 0.22), rgba(0, 210, 255, 0.05))',
-              borderLeft: '3px solid #00d2ff',
-              boxShadow: 'inset 0 0 12px rgba(0, 210, 255, 0.15)',
+              transform: 'translateX(-50%) translateY(-50%)',
+              borderRadius: '10px 0 0 10px',
+              cornerShape: 'squircle',
+              background: 'linear-gradient(90deg, rgba(0, 208, 255, 1), rgba(0, 208, 255, 0.98))',
               zIndex: 0,
               pointerEvents: 'none',
             }}
