@@ -156,29 +156,6 @@ const Home = () => {
             })}
           </motion.div>
         </section>
-
-        {/* Top Genres */}
-        <section className="home-section">
-          <div className="section-header">
-            <h2 className="heading">Top Genres</h2>
-          </div>
-          <div className="genres-flex">
-            {genres.map((genre, idx) => (
-              <motion.div
-                className="genre-chip"
-                key={genre.name}
-                style={{ backgroundColor: genre.color }}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: idx * 0.05, duration: 0.22 }}
-                whileHover={{ y: -3, scale: 1.06 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                {genre.name}
-              </motion.div>
-            ))}
-          </div>
-        </section>
       </div>
 
       <AnimatePresence>
