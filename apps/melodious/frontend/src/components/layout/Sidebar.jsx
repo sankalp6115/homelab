@@ -1,15 +1,71 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { SlidersHorizontal } from 'lucide-react';
 
+const MENU_ITEMS = [
+  { to: '/explore', label: 'Explore', icon: '/assets/images/ui/cd.png' },
+  { to: '/', label: 'Playlists', icon: '/assets/images/ui/playlist.png' },
+  { to: '/artists', label: 'Artists', icon: '/assets/images/ui/mic.png' },
+];
+
+const LIBRARY_ITEMS = [
+  { to: '/recent', label: 'Recent', icon: '/assets/images/ui/recent.png' },
+  { to: '/favourites', label: 'Favourites', icon: '/assets/images/ui/heart.png' },
+  { to: '/upload', label: 'Upload', icon: '/assets/images/ui/upload.png' },
+  { to: '/tuner', label: 'Tuner', lucide: SlidersHorizontal },
+  { to: '/settings', label: 'Settings', icon: '/assets/images/ui/settings.png' },
+];
+
+const SidebarLink = ({ item, isActive, onClick }) => {
+  const IconComp = item.lucide;
+  return (
+    <motion.div whileHover={{ x: 4 }} whileTap={{ scale: 0.97 }} transition={{ duration: 0.14 }}>
+      <NavLink
+        className="left-menu-option"
+        to={item.to}
+        onClick={onClick}
+        style={{ position: 'relative' }}
+      >
+        {isActive && (
+          <motion.span
+            layoutId="sidebar-active-pill"
+            transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '10px',
+              background: 'linear-gradient(90deg, rgba(0, 210, 255, 0.22), rgba(0, 210, 255, 0.05))',
+              borderLeft: '3px solid #00d2ff',
+              boxShadow: 'inset 0 0 12px rgba(0, 210, 255, 0.15)',
+              zIndex: 0,
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        <span style={{ position: 'relative', zIndex: 1, display: 'inline-flex', alignItems: 'center' }}>
+          {IconComp ? (
+            <IconComp size={18} style={{ marginRight: '10px', opacity: 0.9, flexShrink: 0 }} />
+          ) : (
+            <img src={item.icon} alt="ui" />
+          )}
+          {item.label}
+        </span>
+      </NavLink>
+    </motion.div>
+  );
+};
+
 const Sidebar = ({ isOpen, onClose }) => {
+  const location = useLocation();
   const [greeting, setGreeting] = useState('');
-  const [name, setName] = useState("Sankalp");
+  const [name] = useState('Sankalp');
+
   useEffect(() => {
     const hour = new Date().getHours();
-    if (hour >= 5 && hour < 12) setGreeting("Good Morning");
-    else if (hour >= 12 && hour < 18) setGreeting("Good Afternoon");
-    else setGreeting("Good Evening");
+    if (hour >= 5 && hour < 12) setGreeting('Good Morning');
+    else if (hour >= 12 && hour < 18) setGreeting('Good Afternoon');
+    else setGreeting('Good Evening');
   }, []);
 
   return (
@@ -20,37 +76,29 @@ const Sidebar = ({ isOpen, onClose }) => {
           &times;
         </button>
         <div className="greeting-div">
-          <h1 className="greeting">{greeting} <br></br> {name}</h1>
+          <h1 className="greeting">{greeting} <br /> {name}</h1>
           <span>What do you want to hear today ?</span>
         </div>
 
         <h4 className="left-menu-heading">Menu</h4>
-        <NavLink viewTransition className="left-menu-option" to="/explore" onClick={onClose}>
-          <img src="/assets/images/ui/cd.png" alt="ui" /> Explore
-        </NavLink>
-        <NavLink viewTransition className="left-menu-option" to="/" onClick={onClose}>
-          <img src="/assets/images/ui/playlist.png" alt="ui" /> Playlists
-        </NavLink>
-        <NavLink viewTransition className="left-menu-option" to="/artists" onClick={onClose}>
-          <img src="/assets/images/ui/mic.png" alt="ui" /> Artists
-        </NavLink>
+        {MENU_ITEMS.map((item) => (
+          <SidebarLink
+            key={item.to}
+            item={item}
+            isActive={location.pathname === item.to}
+            onClick={onClose}
+          />
+        ))}
 
         <h4 className="left-menu-heading">Library</h4>
-        <NavLink viewTransition className="left-menu-option" to="/recent" onClick={onClose}>
-          <img src="/assets/images/ui/recent.png" alt="ui" /> Recent
-        </NavLink>
-        <NavLink viewTransition className="left-menu-option" to="/favourites" onClick={onClose}>
-          <img src="/assets/images/ui/heart.png" alt="ui" /> Favourites
-        </NavLink>
-        <NavLink viewTransition className="left-menu-option" to="/upload" onClick={onClose}>
-          <img src="/assets/images/ui/upload.png" alt="ui" /> Upload
-        </NavLink>
-        <NavLink viewTransition className="left-menu-option" to="/tuner" onClick={onClose}>
-          <SlidersHorizontal size={18} style={{ marginRight: '10px', opacity: 0.9, flexShrink: 0 }} /> Tuner
-        </NavLink>
-        <NavLink viewTransition className="left-menu-option" to="/settings" onClick={onClose}>
-          <img src="/assets/images/ui/settings.png" alt="ui" /> Settings
-        </NavLink>
+        {LIBRARY_ITEMS.map((item) => (
+          <SidebarLink
+            key={item.to}
+            item={item}
+            isActive={location.pathname === item.to}
+            onClick={onClose}
+          />
+        ))}
       </section>
     </>
   );
