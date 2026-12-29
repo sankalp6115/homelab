@@ -70,34 +70,21 @@ const AnimatedRoutes = () => {
   return (
     <>
       <RouteProgressSweep routeKey={location.pathname} />
-      <div style={{ position: 'relative', flex: 1, width: '100%', overflow: 'hidden' }}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 12, scale: 0.988 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -8, scale: 0.992 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            style={{ width: '100%', height: '100%', willChange: 'transform, opacity' }}
-          >
-            <Routes location={location}>
-              <Route path="/" element={<Layout />}>
-                <Route index element={<Home />} />
-                <Route path="explore" element={<Explore />} />
-                <Route path="playlist/:id" element={<PlaylistDetail />} />
-                <Route path="artist/:id" element={<ArtistDetail />} />
-                <Route path="playlists" element={<Playlists />} />
-                <Route path="artists" element={<Artists />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="recent" element={<Recent />} />
-                <Route path="favourites" element={<Favourites />} />
-                <Route path="upload" element={<Upload />} />
-                <Route path="tuner" element={<Tuner />} />
-              </Route>
-            </Routes>
-          </motion.div>
-        </AnimatePresence>
-      </div>
+      <Routes location={location}>
+        <Route path="/" element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="explore" element={<Explore />} />
+          <Route path="playlist/:id" element={<PlaylistDetail />} />
+          <Route path="artist/:id" element={<ArtistDetail />} />
+          <Route path="playlists" element={<Playlists />} />
+          <Route path="artists" element={<Artists />} />
+          <Route path="settings" element={<Settings />} />
+          <Route path="recent" element={<Recent />} />
+          <Route path="favourites" element={<Favourites />} />
+          <Route path="upload" element={<Upload />} />
+          <Route path="tuner" element={<Tuner />} />
+        </Route>
+      </Routes>
     </>
   );
 };
