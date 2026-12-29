@@ -103,6 +103,7 @@ const Tuner = () => {
   const duration = useProgressStore((s) => s.duration);
 
   const uiRef = useRef(null);
+  const canvasRef = useRef(null);
   const latestCallbacksRef = useRef({});
   latestCallbacksRef.current = {
     togglePlayPause,
@@ -116,7 +117,7 @@ const Tuner = () => {
   useEffect(() => {
     if (!auraEngine) return;
 
-    const canvas = document.getElementById('radar-canvas');
+    const canvas = canvasRef.current;
     if (!canvas) return;
 
     const visualizer = new RadarVisualizer(
@@ -142,7 +143,12 @@ const Tuner = () => {
 
     uiRef.current = ui;
 
+    const rafId = requestAnimationFrame(() => visualizer.resize());
+    const timerId = setTimeout(() => visualizer.resize(), 250);
+
     return () => {
+      cancelAnimationFrame(rafId);
+      clearTimeout(timerId);
       visualizer.resizeObserver?.disconnect();
       uiRef.current = null;
     };
@@ -222,8 +228,8 @@ const Tuner = () => {
                 <h2>3D SPATIAL RADAR &amp; BINAURAL FIELD</h2>
                 <span className="headphone-badge">🎧 WEAR HEADPHONES</span>
               </div>
-              <div className="radar-container">
-                <canvas id="radar-canvas"></canvas>
+              <div className="radar-container" style={{ minHeight: '260px' }}>
+                <canvas id="radar-canvas" ref={canvasRef}></canvas>
               </div>
               <div className="radar-legend">
                 <span className="legend-item"><span className="dot dot-l"></span> Left Channel</span>
