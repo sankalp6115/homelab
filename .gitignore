@@ -2,20 +2,18 @@
 config/ports.env
 config/secrets.env
 .venv
-__pycache__
+__pycache__/
 .DS_Store
-Not_Push
-*.egg-info
-build
-__pycache__
-node_modules
-.vscode
+Not_Push/
+*.egg-info/
+build/
+node_modules/
+.vscode/
 .directorymap
-archive
-.DS_Store
-certs
-venv
-dist
+archive/
+certs/
+venv/
+dist/
 
 #media
 *.mp4
@@ -33,23 +31,33 @@ apps/file_server/users.csv
 # melodious
 *.db
 *.jsonl
+*.jsonl.*
+apps/melodious/data/*
+!apps/melodious/data/.gitkeep
+
 apps/melodious/assets/album-arts/*
+!apps/melodious/assets/album-arts/fallback/
+!apps/melodious/assets/album-arts/fallback/*
 !apps/melodious/assets/album-arts/.gitkeep
+
+apps/melodious/assets/playlist-posters/*
+!apps/melodious/assets/playlist-posters/fallback/
+!apps/melodious/assets/playlist-posters/fallback/*
+!apps/melodious/assets/playlist-posters/.gitkeep
 
 apps/melodious/assets/songs/*
 !apps/melodious/assets/songs/.gitkeep
 
 apps/melodious/assets/artist-images/*
 !apps/melodious/assets/artist-images/.gitkeep
+!apps/melodious/assets/artist-images/default.jpg
 
 apps/melodious/assets/lyrics/*
-~apps/melodious/assets/album-arts/.gitkeep
-
-apps/melodious/assets/data/*
-~apps/melodious/assets/data/.gitkeep
+!apps/melodious/assets/lyrics/.gitkeep
 
 apps/melodious/assets/wallpaper/*
-~apps/melodious/assets/wallpaper/.gitkeep
+!apps/melodious/assets/wallpaper/.gitkeep
+!apps/melodious/assets/wallpaper/BG2.jpg
 
 # paper boy
 apps/paper_boy/frontend/assets/video/*

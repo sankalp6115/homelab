@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import SongCover from '../shared/SongCover';
 import { usePlayerStore, selectCurrentSong } from '../../stores/usePlayerStore';
 
@@ -17,34 +18,38 @@ const RightPanel = () => {
 
   return (
     <aside className="right-panel">
-      {/* <section className="playlist_poster">
-        <div className="playlist-info">
-          <span className="playlist-title">Urban Rock</span>
-          <span className="playlist-owner"></span>
-          <span className="playlist-length">{(activeQueue && activeQueue.length > 0) ? activeQueue.length : (songs?.length || 0)} Songs</span>
-        </div>
-      </section> */}
-
       <div className="side-menu">
         <SongCover
-          src={currentSong?.albumArt || defaultCurrentArt} alt="Current Album Art" id="rightAlbumArt"
+          src={currentSong?.albumArt || defaultCurrentArt}
+          alt="Current Album Art"
+          id="rightAlbumArt"
         />
         <div className="song-info">
-          <div className="song-title">{currentSong?.title || "No Song Selected"}</div>
-          <div className="artist-name">{currentSong?.artists?.join(', ') || "Unknown Artist"}</div>
+          <div className="song-title">{currentSong?.title || 'No Song Selected'}</div>
+          <div className="artist-name">{currentSong?.artists?.join(', ') || 'Unknown Artist'}</div>
         </div>
 
-        <div className="nextSong">
-          <SongCover
-            src={nextSong?.albumArt || defaultNextArt}
-            className="nextSongAlbumArt"
-            alt="Next Album Art"
-          />
-          <div className="nextSongText">
-            <div className="nextSongTitle">{nextSong?.title || "No Upcoming Song"}</div>
-            <span>Upcoming</span>
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={nextSong?.id || 'empty-next'}
+            className="nextSong"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -8 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ scale: 1.02 }}
+          >
+            <SongCover
+              src={nextSong?.albumArt || defaultNextArt}
+              className="nextSongAlbumArt"
+              alt="Next Album Art"
+            />
+            <div className="nextSongText">
+              <div className="nextSongTitle">{nextSong?.title || 'No Upcoming Song'}</div>
+              <span>Upcoming</span>
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     </aside>
   );

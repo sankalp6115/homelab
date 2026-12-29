@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePlayerStore } from '../stores/usePlayerStore';
 import { useSettingsStore } from '../stores/useSettingsStore';
+import { useWallpapers, useUploadWallpaper } from '../hooks/useLibraryQueries';
 import '../styles/Settings.css';
 import { buildApiUrl } from '../utils/api';
 
@@ -14,10 +15,11 @@ const Settings = () => {
   const wallpaper = useSettingsStore((s) => s.wallpaper);
   const updateWallpaper = useSettingsStore((s) => s.updateWallpaper);
   const [isSpeedEnabled, setIsSpeedEnabled] = useState(false);
-  const [wallpaperArray, setWallpaperArray] = useState([]);
+  const { data: wallpaperArray = [] } = useWallpapers();
+  const uploadWallpaper = useUploadWallpaper();
   const [backendIp, setBackendIp] = useState(apiBase || '');
-  const [isUploadingWallpaper, setIsUploadingWallpaper] = useState(false);
   const [uploadError, setUploadError] = useState('');
+  const isUploadingWallpaper = uploadWallpaper.isPending;
 
   useEffect(() => {
     const channel = new BroadcastChannel("music_channel");
@@ -31,20 +33,6 @@ const Settings = () => {
 
   useEffect(() => {
     setBackendIp(apiBase || '');
-  }, [apiBase]);
-
-  const fetchWallpapers = async () => {
-    try {
-      const data = await fetch(buildApiUrl('/api/wallpaper'));
-      const wallpaperData = await data.json();
-      setWallpaperArray(wallpaperData);
-    } catch (err) {
-      console.error('Failed to fetch wallpapers:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchWallpapers();
   }, [apiBase]);
 
   const toggleOneko = () => {
@@ -62,25 +50,14 @@ const Settings = () => {
     const formData = new FormData();
     formData.append('file', file);
 
-    setIsUploadingWallpaper(true);
     setUploadError('');
     try {
-      const res = await fetch(buildApiUrl('/api/wallpaper/upload'), {
-        method: 'POST',
-        body: formData,
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.detail || 'Upload failed');
-      }
-      const newWallpaper = await res.json();
-      await fetchWallpapers();
+      const newWallpaper = await uploadWallpaper.mutateAsync(formData);
       const newUrl = buildApiUrl(`/api/wallpaper/${newWallpaper.filename}`);
       updateWallpaper(newUrl);
     } catch (err) {
       setUploadError(err.message || 'Failed to upload wallpaper');
     } finally {
-      setIsUploadingWallpaper(false);
       e.target.value = '';
     }
   };

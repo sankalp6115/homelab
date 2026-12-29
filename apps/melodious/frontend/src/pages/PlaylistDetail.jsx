@@ -2,8 +2,8 @@ import React, { useEffect, useState, useRef } from 'react';
 import SongCover from '../components/shared/SongCover';
 import { useParams } from 'react-router-dom';
 import { usePlayerStore, selectCurrentSong } from '../stores/usePlayerStore';
+import { usePlaylist, useLibraryRefetch } from '../hooks/useLibraryQueries';
 import { getAssetUrl } from '../utils/assets';
-import { buildApiUrl } from '../utils/api';
 import { useSongHoverHighlight } from '../utils/useSongHoverHighlight';
 import '../styles/playlist-detail.css';
 
@@ -13,40 +13,21 @@ const PlaylistDetail = () => {
     const playSong = usePlayerStore((s) => s.playSong);
     const isPlaying = usePlayerStore((s) => s.isPlaying);
     const currentSong = usePlayerStore(selectCurrentSong);
-    const [playlist, setPlaylist] = useState(null);
+    const { data: playlist } = usePlaylist(id);
+    const { refetchPlaylists } = useLibraryRefetch();
     const [headerBg, setHeaderBg] = useState('linear-gradient(to right, #333, #111)');
     const imgRef = useRef(null);
     const { containerRef, highlightRef, onPointerMove, onPointerLeave } = useSongHoverHighlight();
 
-    const fetchPlaylistDetails = React.useCallback(() => {
-        fetch(buildApiUrl(`/api/playlists/${id}`))
-            .then(res => res.json())
-            .then(data => {
-                const sanitizedSongs = data.songs.map(song => ({
-                    ...song,
-                    file: buildApiUrl(`/api/songs/stream/${encodeURIComponent(song.file)}`),
-                    albumArt: getAssetUrl(song.albumArt),
-                    artists: Array.isArray(song.artists) ? song.artists : [song.artists]
-                }));
-                setPlaylist({ ...data, poster: getAssetUrl(data.poster), songs: sanitizedSongs });
-            })
-            .catch(err => console.error("Failed to fetch playlist:", err));
-    }, [id]);
-
-    useEffect(() => {
-        fetchPlaylistDetails();
-    }, [fetchPlaylistDetails]);
-
     useEffect(() => {
         const handleRefresh = (e) => {
-            // Refresh if no playlist ID is specified, or if it matches current
             if (!e.detail || String(e.detail.playlistId) === String(id)) {
-                fetchPlaylistDetails();
+                refetchPlaylists(id);
             }
         };
         window.addEventListener('refresh-playlist', handleRefresh);
         return () => window.removeEventListener('refresh-playlist', handleRefresh);
-    }, [id, fetchPlaylistDetails]);
+    }, [id, refetchPlaylists]);
 
     const handleImgLoad = () => {
         if (imgRef.current && window.ColorThief) {
@@ -69,7 +50,7 @@ const PlaylistDetail = () => {
             <section className="playlist-hero" style={{ background: headerBg }}>
                 <div className="playlist-hero-content">
                     <div className="hero-poster">
-                        <img
+                        <SongCover
                             ref={imgRef}
                             src={playlist.poster}
                             alt={playlist.name}
@@ -79,7 +60,6 @@ const PlaylistDetail = () => {
                                 e.target.dataset.errorHandled = true;
                                 e.target.src = getAssetUrl(`playlist-posters/fallback/playlist-poster1.jpeg`);
                             }}
-                            crossOrigin="anonymous"
                         />
                     </div>
                     <div className="hero-info">
@@ -126,11 +106,11 @@ const PlaylistDetail = () => {
                                     data-song-id={song.id}
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => playSong(index, playlist.songs)}
+                                    onClick={() => playSong(index, playlist.songs, false, { playlistId: !playlist.isSmart && Number.isFinite(Number(id)) ? Number(id) : null })}
                                     onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
-                                            playSong(index, playlist.songs);
+                                            playSong(index, playlist.songs, false, { playlistId: !playlist.isSmart && Number.isFinite(Number(id)) ? Number(id) : null });
                                         }
                                     }}
                                 >

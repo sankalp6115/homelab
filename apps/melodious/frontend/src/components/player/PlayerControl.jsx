@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import SongCover from '../shared/SongCover';
 import { useMediaSessionMetadata } from '../../utils/useMediaSessionMetadata';
 import { usePlayerStore, selectCurrentSong, parseLyrics } from '../../stores/usePlayerStore';
@@ -107,35 +108,37 @@ const PlayerControl = () => {
         <div className="controls_and_progress">
           <div className="controls">
             <VoiceControl />
-            <button type="button" className="control_button" id="shuffleBtn"
+            <motion.button type="button" whileHover={{ scale: 1.12 }} whileTap={{ scale: 0.88 }} className="control_button" id="shuffleBtn"
               onClick={() => setIsShuffled(!isShuffled)} aria-label="Shuffle" aria-pressed={isShuffled} title="Shuffle">
               <TransportIcon name="shuffle" className="control-toggle-glyph" />
-            </button>
-            <button type="button" className="control_button" id="prevBtn" onClick={prevSong}
+            </motion.button>
+            <motion.button type="button" whileHover={{ scale: 1.12 }} whileTap={{ scale: 0.88 }} className="control_button" id="prevBtn" onClick={prevSong}
               aria-label="Previous track" title="Previous track">
               <TransportIcon name="previous" />
-            </button>
-            <button type="button" className="control_button control-button-primary" id="playPauseBtn" onClick={togglePlayPause}
+            </motion.button>
+            <motion.button type="button" whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.9 }} transition={{ type: 'spring', stiffness: 450, damping: 22 }} className="control_button control-button-primary" id="playPauseBtn" onClick={togglePlayPause}
               aria-label={isPlaying ? "Pause" : "Play"} title={isPlaying ? "Pause" : "Play"}>
               <span className="control-glyphs" aria-hidden="true">
                 <TransportIcon name="play" data-visible={!isPlaying} />
                 <TransportIcon name="pause" data-visible={isPlaying} />
               </span>
-            </button>
-            <button type="button" className="control_button" id="nextBtn" onClick={() => nextSong('skipped')}
+            </motion.button>
+            <motion.button type="button" whileHover={{ scale: 1.12 }} whileTap={{ scale: 0.88 }} className="control_button" id="nextBtn" onClick={() => nextSong('skipped')}
               aria-label="Next track" title="Next track">
               <TransportIcon name="next" />
-            </button>
-            <button type="button" className="control_button" id="repeatBtn"
+            </motion.button>
+            <motion.button type="button" whileHover={{ scale: 1.12 }} whileTap={{ scale: 0.88 }} className="control_button" id="repeatBtn"
               onClick={() => setIsLooped(!isLooped)} aria-label="Repeat track" aria-pressed={isLooped} title="Repeat track">
               <TransportIcon name="repeat" className="control-toggle-glyph" />
-            </button>
-            <button type="button" className="control_button" onClick={() => setLyricsOpen(!lyricsOpen)}
+            </motion.button>
+            <motion.button type="button" whileHover={{ scale: 1.12 }} whileTap={{ scale: 0.88 }} className="control_button" onClick={() => setLyricsOpen(!lyricsOpen)}
               aria-label="Lyrics" aria-expanded={lyricsOpen} title="Lyrics">
               <ListMusic className="control-toggle-glyph" aria-hidden="true" />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.12 }}
+              whileTap={{ scale: 0.88 }}
               id="spatial3dBtn"
               className={`control_button control-3d-btn ${is3dEnabled ? 'active' : ''}`}
               onClick={toggle3d}
@@ -144,7 +147,7 @@ const PlayerControl = () => {
               title={is3dEnabled ? '3D Audio: ON (click to disable)' : '3D Audio: OFF (click to enable)'}
             >
               <img src="/assets/images/icons/3d-audio.png" alt="3D Audio" className="control-3d-icon" />
-            </button>
+            </motion.button>
           </div>
 
           <Visualizer />
@@ -202,32 +205,44 @@ const PlayerControl = () => {
         <div className="active-lyric-line">{activeLyric?.text || ""}</div>
       </div>
 
-      {lyricsOpen && (
-        <div id="lyrics-container" style={{ display: 'block' }} ref={lyricsContainerRef} role="region" aria-label="Lyrics display">
-          {parsedLyrics.length > 0 ? (
-            parsedLyrics.map((line) => (
-              <div
-                key={line.time}
-                className={`lyrics-line ${activeLyric === line ? 'active' : ''}`}
-                onClick={() => seek(line.time)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    seek(line.time);
-                  }
-                }}
-                style={{ cursor: 'pointer', padding: '10px', transition: '0.3s' }}
-                role="button"
-                tabIndex={0}
-              >
-                {line.text}
-              </div>
-            ))
-          ) : (
-            <div className="no-lyrics" style={{ color: '#fff', textAlign: 'center', marginTop: 20 }}>No lyrics found</div>
-          )}
-        </div>
-      )}
+      <AnimatePresence>
+        {lyricsOpen && (
+          <motion.div
+            id="lyrics-container"
+            initial={{ opacity: 0, y: 18, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 14, scale: 0.97 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            style={{ display: 'block' }}
+            ref={lyricsContainerRef}
+            role="region"
+            aria-label="Lyrics display"
+          >
+            {parsedLyrics.length > 0 ? (
+              parsedLyrics.map((line) => (
+                <div
+                  key={line.time}
+                  className={`lyrics-line ${activeLyric === line ? 'active' : ''}`}
+                  onClick={() => seek(line.time)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      seek(line.time);
+                    }
+                  }}
+                  style={{ cursor: 'pointer', padding: '10px', transition: '0.3s' }}
+                  role="button"
+                  tabIndex={0}
+                >
+                  {line.text}
+                </div>
+              ))
+            ) : (
+              <div className="no-lyrics" style={{ color: '#fff', textAlign: 'center', marginTop: 20 }}>No lyrics found</div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

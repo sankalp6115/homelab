@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { usePlaylists, useLibraryRefetch } from '../hooks/useLibraryQueries';
 import { getAssetUrl } from '../utils/assets';
 import { buildApiUrl } from '../utils/api';
@@ -106,62 +107,75 @@ const Home = () => {
               <span style={{ fontSize: '1.2rem', lineHeight: 1 }}>+</span> Create Playlist
             </button>
           </div>
-          <div className="playlists-grid">
-            {playlists.map(pl => (
-              <Link
-                to={`/playlist/${pl.id}`}
-                className="playlist-card-link"
-                key={pl.id}
-                data-playlist-id={pl.id}
-                data-playlist-name={pl.name}
-              >
-                <div className="playlist-card">
-                  <div className="playlist-poster">
-                    <img
-                      src={getAssetUrl(pl.poster)}
-                      alt={pl.name}
-                      loading="lazy"
-                      onError={(e) => { 
-                        if (e.target.dataset.errorHandled) return;
-                        e.target.dataset.errorHandled = true;
-                        e.target.src = getAssetUrl(`playlist-posters/fallback/playlist-poster1.jpeg`); 
-                      }}
-                    />
-                    <div className="playlist-overlay">
-                      <span className="playlist-title">{pl.name}</span>
+          <motion.div
+            className="playlists-grid"
+            initial="hidden"
+            animate="visible"
+            variants={{
+              hidden: {},
+              visible: { transition: { staggerChildren: 0.045 } },
+            }}
+          >
+            {playlists.map(pl => {
+              return (
+                <motion.div
+                  key={pl.id}
+                  variants={{
+                    hidden: { opacity: 0, y: 14, scale: 0.96 },
+                    visible: { opacity: 1, y: 0, scale: 1, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } },
+                  }}
+                  whileHover={{ y: 0, scale: 1.025 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                >
+                  <Link
+                    to={`/playlist/${pl.id}`}
+                    className="playlist-card-link"
+                    data-playlist-id={pl.id}
+                    data-playlist-name={pl.name}
+                  >
+                    <div className="playlist-card">
+                      <div className="playlist-poster" style={{ position: 'relative' }}>
+                        <img
+                          src={getAssetUrl(pl.poster)}
+                          alt={pl.name}
+                          loading="lazy"
+                          onError={(e) => {
+                            if (e.target.dataset.errorHandled) return;
+                            e.target.dataset.errorHandled = true;
+                            e.target.src = getAssetUrl(`playlist-posters/fallback/playlist-poster1.jpeg`);
+                          } } />
+                        <div className="playlist-overlay">
+                          <span className="playlist-title">{pl.name}</span>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <button type="button" className="playPauseBtn">
-                    <img src="/assets/images/ui/play.png" alt="Play" />
-                  </button>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Top Genres */}
-        <section className="home-section">
-          <div className="section-header">
-            <h2 className="heading">Top Genres</h2>
-          </div>
-          <div className="genres-flex">
-            {genres.map(genre => (
-              <div
-                className="genre-chip"
-                key={genre.name}
-                style={{ backgroundColor: genre.color }}
-              >
-                {genre.name}
-              </div>
-            ))}
-          </div>
+                  </Link>
+                </motion.div>
+              );
+            })}
+          </motion.div>
         </section>
       </div>
 
-      {isModalOpen && (
-        <div className="modal-overlay" onClick={handleCloseModal}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+      <AnimatePresence>
+        {isModalOpen && (
+          <motion.div
+            className="modal-overlay"
+            onClick={handleCloseModal}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+          >
+            <motion.div
+              className="modal-box"
+              onClick={(e) => e.stopPropagation()}
+              initial={{ opacity: 0, scale: 0.92, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 12 }}
+              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+            >
             <div className="modal-header">
               <button type="button" className="modal-close-btn" onClick={handleCloseModal}>&times;</button>
             </div>
@@ -214,9 +228,10 @@ const Home = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
