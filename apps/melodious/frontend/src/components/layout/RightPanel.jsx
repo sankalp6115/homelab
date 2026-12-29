@@ -6,7 +6,6 @@ import { usePlayerStore, selectCurrentSong } from '../../stores/usePlayerStore';
 const RightPanel = () => {
   const getNextSongInfo = usePlayerStore((s) => s.getNextSongInfo);
   const currentSong = usePlayerStore(selectCurrentSong);
-  const isPlaying = usePlayerStore((s) => s.isPlaying);
   const defaultCurrentArt = usePlayerStore((s) => s.defaultCurrentArt);
   const defaultNextArt = usePlayerStore((s) => s.defaultNextArt);
   usePlayerStore((s) => s.currentSongIndex);
@@ -20,36 +19,15 @@ const RightPanel = () => {
   return (
     <aside className="right-panel">
       <div className="side-menu">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentSong?.id || 'empty-current'}
-            initial={{ opacity: 0, scale: 0.96, y: 6 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -4 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}
-          >
-            <motion.div
-              animate={
-                isPlaying
-                  ? { boxShadow: ['0 0 18px rgba(0,210,255,0.2)', '0 0 28px rgba(0,210,255,0.45)', '0 0 18px rgba(0,210,255,0.2)'] }
-                  : { boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }
-              }
-              transition={isPlaying ? { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } : { duration: 0.3 }}
-              style={{ borderRadius: '14px', overflow: 'hidden' }}
-            >
-              <SongCover
-                src={currentSong?.albumArt || defaultCurrentArt}
-                alt="Current Album Art"
-                id="rightAlbumArt"
-              />
-            </motion.div>
-            <div className="song-info">
-              <div className="song-title">{currentSong?.title || 'No Song Selected'}</div>
-              <div className="artist-name">{currentSong?.artists?.join(', ') || 'Unknown Artist'}</div>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+        <SongCover
+          src={currentSong?.albumArt || defaultCurrentArt}
+          alt="Current Album Art"
+          id="rightAlbumArt"
+        />
+        <div className="song-info">
+          <div className="song-title">{currentSong?.title || 'No Song Selected'}</div>
+          <div className="artist-name">{currentSong?.artists?.join(', ') || 'Unknown Artist'}</div>
+        </div>
 
         <AnimatePresence mode="wait">
           <motion.div
