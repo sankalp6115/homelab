@@ -50,6 +50,7 @@ apps/melodious/assets/songs/*
 
 apps/melodious/assets/artist-images/*
 !apps/melodious/assets/artist-images/.gitkeep
+!apps/melodious/assets/artist-images/default.jpg
 
 apps/melodious/assets/lyrics/*
 !apps/melodious/assets/lyrics/.gitkeep
