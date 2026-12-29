@@ -131,9 +131,6 @@ const Home = () => {
                       <span className="playlist-title">{pl.name}</span>
                     </div>
                   </div>
-                  <button type="button" className="playPauseBtn">
-                    <img src="/assets/images/ui/play.png" alt="Play" />
-                  </button>
                 </div>
               </Link>
             ))}
