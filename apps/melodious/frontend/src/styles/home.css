@@ -188,11 +188,12 @@
 
 /* ── Create Playlist Button ── */
 .create-playlist-btn {
-  background: rgba(0, 0, 0, 0.1);
-  border: 1px solid rgb(0, 255, 21);
+  background: rgb(65, 128, 255);
+  border: 2px solid white;
   color: #fff;
   padding: 10px 22px;
   border-radius: 30px;
+  corner-shape: squircle;
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
@@ -200,11 +201,10 @@
   align-items: center;
   gap: 8px;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  backdrop-filter: blur(10px);
 }
 
 .create-playlist-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgb(41, 113, 255);
   transform: translateY(-2px);
   box-shadow: 0 5px 15px rgba(255, 255, 255, 0.15);
   border-color: rgba(255, 255, 255, 0.4);
