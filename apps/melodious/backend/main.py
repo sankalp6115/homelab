@@ -80,7 +80,8 @@ def health():
 @app.get("/{full_path:path}")
 async def serve_frontend(full_path: str):
     asset_name = full_path.removeprefix("assets/")
-    cover_headers = {"Cache-Control": "private, max-age=3600"} if asset_name.startswith("album-arts/") else None
+    cacheable_prefixes = ("album-arts/", "playlist-posters/", "artist-images/", "images/")
+    cover_headers = {"Cache-Control": "private, max-age=3600"} if asset_name.startswith(cacheable_prefixes) else None
 
     path = FRONTEND_DIRECTORY / full_path
     if path.is_file():
