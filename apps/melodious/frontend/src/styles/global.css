@@ -229,6 +229,8 @@ div.profile_menu a {
 
 .main-section {
   overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0;
   padding: 10px 20px;
   display: flex;
   flex-direction: column;
@@ -931,38 +933,54 @@ select#speed {
 /* Consolidate structural table widths */
 .song-table th:nth-child(1),
 .song-table td:nth-child(1) {
-  width: 45px;
+  width: 38px;
   text-align: center;
 }
 
 .song-table th:nth-child(2),
 .song-table td:nth-child(2) {
-  width: 65px;
+  width: 58px;
 }
 
 .song-table th:nth-child(3),
 .song-table td:nth-child(3) {
-  width: 35%;
+  width: auto;
 }
 
 .song-table th:nth-child(4),
 .song-table td:nth-child(4) {
-  width: 25%;
+  width: 24%;
 }
 
 .song-table th:nth-child(5),
 .song-table td:nth-child(5) {
-  width: 25%;
+  width: 22%;
 }
 
 .song-table th:nth-child(6),
 .song-table td:nth-child(6) {
-  width: 10%;
+  width: 56px;
 }
 
 .song-table th:nth-child(7),
 .song-table td:nth-child(7) {
-  width: 65px;
+  width: 60px;
+}
+
+@media (max-width: 1180px) {
+  .song-table th:nth-child(5),
+  .song-table td:nth-child(5),
+  .song-table th:nth-child(7),
+  .song-table td:nth-child(7) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .song-table th:nth-child(6),
+  .song-table td:nth-child(6) {
+    display: none;
+  }
 }
 
 
@@ -1301,7 +1319,7 @@ select#speed {
   }
 
   /* Hide genre, year, rating in landscape phone */
-  .song-table th:nth-child(6),
+  /* .song-table th:nth-child(6),
   .song-table th:nth-child(7),
   .song-table th:nth-child(8),
   .song-table th:nth-child(9),
@@ -1310,7 +1328,7 @@ select#speed {
   .song-table td:nth-child(8),
   .song-table td:nth-child(9) {
     display: none;
-  }
+  } */
 }
 
 /* ── Very small phones (≤400px) ─────────────────────────────────── */
