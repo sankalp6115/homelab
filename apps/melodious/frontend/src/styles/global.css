@@ -399,7 +399,8 @@ img#rightAlbumArt {
   object-fit: cover;
   object-position: top;
   height: 250px;
-  border-radius: 10px;
+  border-radius: 30px;
+  corner-shape: squircle;
   border: 2px solid white;
 }
 
@@ -435,7 +436,8 @@ img#rightAlbumArt {
   flex-direction: row;
   gap: 10px;
   align-items: center;
-  border-radius: 10px;
+  border-radius: 30px;
+  corner-shape: squircle;
   padding: 10px;
   margin-top: 8px;
   font-size: 0.8em;
@@ -444,7 +446,8 @@ img#rightAlbumArt {
 .nextSongAlbumArt {
   height: clamp(44px, 4.5vw, 60px);
   aspect-ratio: 1;
-  border-radius: 10px;
+  border-radius: 30px;
+  corner-shape: squircle;
   grid-row: span 2;
   object-fit: cover;
 }

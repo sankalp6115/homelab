@@ -42,18 +42,18 @@ h4.left-menu-heading {
 a.left-menu-option {
     position: relative;
     left: 10px;
-    margin-bottom: 10px;
     font-size: 15px;
     display: block;
     text-decoration: none;
     color: white;
+    padding: 5px;
 
     &:hover {
-        color: cyan;
+        color: rgb(255, 255, 255);
     }
 }
 
-a.left-menu-option::before {
+/* a.left-menu-option::before {
     content: '';
     position: absolute;
     right: 0px;
@@ -65,9 +65,9 @@ a.left-menu-option::before {
     transition: 0.1s transform;
 }
 
-a.left-menu-option:hover::before,
+/* a.left-menu-option:hover::before, */
 a.left-menu-option.active::before {
-    transform: scaleY(1);
+    transform: scaleY(2);
     transform-origin: top;
 }
 

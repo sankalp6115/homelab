@@ -121,6 +121,7 @@ const ContextMenu = () => {
             if (data.status === "already_exists") {
                 alert("Song is already in this playlist");
             } else {
+                refetchPlaylists(playlistId);
                 window.dispatchEvent(new CustomEvent('refresh-playlist', { detail: { playlistId } }));
             }
         } catch (err) {
@@ -140,6 +141,7 @@ const ContextMenu = () => {
                 method: 'DELETE'
             });
             if (!res.ok) throw new Error("Failed to remove song from playlist");
+            refetchPlaylists(playlistId);
             window.dispatchEvent(new CustomEvent('refresh-playlist', { detail: { playlistId } }));
         } catch (err) {
             console.error(err);
