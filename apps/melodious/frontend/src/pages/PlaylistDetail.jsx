@@ -50,7 +50,7 @@ const PlaylistDetail = () => {
             <section className="playlist-hero" style={{ background: headerBg }}>
                 <div className="playlist-hero-content">
                     <div className="hero-poster">
-                        <img
+                        <SongCover
                             ref={imgRef}
                             src={playlist.poster}
                             alt={playlist.name}
@@ -60,7 +60,6 @@ const PlaylistDetail = () => {
                                 e.target.dataset.errorHandled = true;
                                 e.target.src = getAssetUrl(`playlist-posters/fallback/playlist-poster1.jpeg`);
                             }}
-                            crossOrigin="anonymous"
                         />
                     </div>
                     <div className="hero-info">
