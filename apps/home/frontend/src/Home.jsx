@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, ArrowUpRight } from 'lucide-react';
+import { Search } from 'lucide-react';
 import MenuBar from './components/MenuBar';
 import AppIcon from './components/AppIcon';
 import Dock from './components/Dock';
