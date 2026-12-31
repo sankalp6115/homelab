@@ -98,6 +98,13 @@ mkdir -p "$stage/apps"
 for source_file in "$SRC"/apps/*.conf "$SRC"/optional/*.conf.template; do
     name=${source_file##*/}
     name=${name%%.conf*}
+    if ! grep -q '__PORT__' "$source_file"; then
+        {
+            echo '# Managed by homelab/nginx/install.sh'
+            cat "$source_file"
+        } > "$stage/apps/$name.conf"
+        continue
+    fi
     var="$(app_port_var "$name")"
     if [[ -z "$var" ]]; then
         echo "$name: no port key mapped for this vhost." >&2

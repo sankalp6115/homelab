@@ -47,8 +47,10 @@ async def lifespan(app: FastAPI):
             "scan": scan_summary,
         },
     )
-    yield
+    gotify.info("Homelab","Melodious is Up")
 
+    yield
+    gotify.error("Homelab","Melodious is Down")
 
 
 app = FastAPI(title="Melodious Backend", lifespan=lifespan)
@@ -107,5 +109,5 @@ if __name__ == "__main__":
         "main:app", 
         port=args.port, 
         host="0.0.0.0", 
-        # log_level="critical"
+        log_level="critical"
     )
