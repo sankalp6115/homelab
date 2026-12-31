@@ -49,13 +49,11 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def _find_cli(cmd: str) -> str | None:
-    found = shutil.which(cmd)
-    if found:
-        return found
+    # Prefer the real control-layer CLI over any stale .venv/bin/homelab shim
     candidate = Path.home() / "system_scripts" / "control-layer" / cmd
     if candidate.is_file():
         return str(candidate)
-    return None
+    return shutil.which(cmd)
 
 
 def _run_cli(args: list[str], timeout: float = 3.0) -> str:
