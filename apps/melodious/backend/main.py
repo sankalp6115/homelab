@@ -19,13 +19,13 @@ from database.database import init_db
 from database.wallpaper import sync_wallpapers_from_disk
 from api import songs, playlists, artists, lyrics, debug, wallpaper, history
 
-try:
-    from gotify import Gotify
-    GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
-    GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
-    gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN) if (GOTIFY_SERVER and GOTIFY_TOKEN) else None
-except Exception:
-    gotify = None
+from gotify import Gotify
+
+GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
+GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
+if not GOTIFY_TOKEN or not GOTIFY_SERVER:
+    raise RuntimeError("GOTIFY_TOKEN and GOTIFY_SERVER environment variables are required")
+gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN)
 
 FRONTEND_DIRECTORY = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 

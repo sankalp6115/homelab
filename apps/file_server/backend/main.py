@@ -8,36 +8,29 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 from contextlib import asynccontextmanager
+from gotify import Gotify
 
 CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
 load_dotenv(CONFIG_DIR / "ports.env")
 load_dotenv(CONFIG_DIR / "secrets.env")
 
-try:
-    from gotify import Gotify
-    GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
-    GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
-    gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN) if (GOTIFY_SERVER and GOTIFY_TOKEN) else None
-except Exception:
-    gotify = None
+GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
+GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
+if not GOTIFY_TOKEN or not GOTIFY_SERVER:
+    raise RuntimeError("GOTIFY_TOKEN and GOTIFY_SERVER environment variables are required")
+gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN)
 
 from router import router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("Application started")
-    try:
-        gotify.send("","File server started on 3001")
-    except:
-        NotImplementedError("Gotify not found")
+    gotify.info("Homelab", "File Server is Up")
 
     yield
 
     print("Application stopped")
-    try:
-        gotify.send("","File server stopped")
-    except:
-        NotImplementedError("Gotify not found")
+    gotify.error("Homelab", "File Server is Down")
 
 app = FastAPI(lifespan=lifespan)
 
