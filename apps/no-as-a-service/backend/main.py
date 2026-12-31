@@ -4,23 +4,31 @@ import random
 import json
 import uvicorn
 from pathlib import Path
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
+from gotify import Gotify
 
 CONFIG_DIR = Path(__file__).resolve().parents[3] / "config"
 load_dotenv(CONFIG_DIR / "ports.env")
 load_dotenv(CONFIG_DIR / "secrets.env")
 
-try:
-    from gotify import Gotify
-    GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
-    GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
-    gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN) if (GOTIFY_SERVER and GOTIFY_TOKEN) else None
-except Exception:
-    gotify = None
+GOTIFY_TOKEN = os.getenv("GOTIFY_TOKEN")
+GOTIFY_SERVER = os.getenv("GOTIFY_SERVER")
+if not GOTIFY_TOKEN or not GOTIFY_SERVER:
+    raise RuntimeError("GOTIFY_TOKEN and GOTIFY_SERVER environment variables are required")
+gotify = Gotify(GOTIFY_SERVER, GOTIFY_TOKEN)
 
-app = FastAPI()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    gotify.info("Homelab", "No-as-a-Service is Up")
+    yield
+    gotify.error("Homelab", "No-as-a-Service is Down")
+
+
+app = FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -48,11 +56,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Backend Server")
     parser.add_argument("--port", type=int, default=8000, help="Port to bind the server to")
     args = parser.parse_args()
-
-    if gotify:
-        try:
-            gotify.info("No-as-a-Service Up", f"No-as-a-Service started on port {args.port}")
-        except Exception:
-            pass
 
     uvicorn.run("main:app", port=args.port, host="0.0.0.0")
