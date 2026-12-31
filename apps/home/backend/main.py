@@ -209,9 +209,9 @@ def _read_overview() -> dict:
     return {"hostname": os.uname().nodename, "uptime": "--", "cpu": "--", "ram": "--"}
 
 
-@app.get("/favicon.png")
+@app.get("/favicon.svg")
 async def favicon():
-    return FileResponse(FRONTEND_FOLDER / "favicon.png")
+    return FileResponse(FRONTEND_FOLDER / "favicon.svg")
 
 
 @app.get("/api/system-status")
@@ -244,6 +244,11 @@ async def system_status():
 
 @app.get("/{full_path:path}")
 async def serve_spa(full_path: str):
+    if full_path:
+        dist_root = FRONTEND_FOLDER.resolve()
+        candidate = (dist_root / full_path).resolve()
+        if dist_root in candidate.parents and candidate.is_file():
+            return FileResponse(candidate)
     return FileResponse(FRONTEND_FOLDER / "index.html")
 
 

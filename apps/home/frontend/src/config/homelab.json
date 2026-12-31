@@ -4,9 +4,9 @@
   "serverName": "ROG Homelab",
   "tailscaleIp": "100.64.0.2",
   "backend": {
-    "protocol": "http",
-    "ip": "127.0.0.1",
-    "port": 3010,
+    "protocol": "https",
+    "ip": "",
+    "port": 3008,
     "statusPath": "/api/system-status",
     "pollIntervalMs": 5000
   },
