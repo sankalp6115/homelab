@@ -1,0 +1,25 @@
+[Unit]
+Description=Homelab No-as-a-Service
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=sankalp
+Environment="PATH=/home/sankalp/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+WorkingDirectory=/home/sankalp/homelab/apps/no-as-a-service
+ExecStart=/usr/bin/zsh start.sh
+
+MemoryHigh=192M
+MemoryMax=256M
+MemorySwapMax=128M
+CPUQuota=50%
+TasksMax=128
+
+OOMPolicy=kill
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target
