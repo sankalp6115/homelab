@@ -1,0 +1,25 @@
+[Unit]
+Description=Homelab YT Downloader
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=sankalp
+Environment="PATH=/home/sankalp/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+WorkingDirectory=/home/sankalp/homelab/apps/yt_downloader
+ExecStart=/usr/bin/zsh start.sh
+
+MemoryHigh=384M
+MemoryMax=512M
+MemorySwapMax=256M
+CPUQuota=75%
+TasksMax=128
+
+OOMPolicy=kill
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

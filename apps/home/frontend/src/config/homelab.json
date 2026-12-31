@@ -1,0 +1,130 @@
+{
+  "baseDomain": "sankalpomar.me",
+  "protocol": "https",
+  "serverName": "ROG Homelab",
+  "tailscaleIp": "100.64.0.2",
+  "backend": {
+    "protocol": "http",
+    "ip": "127.0.0.1",
+    "port": 3010,
+    "statusPath": "/api/system-status",
+    "pollIntervalMs": 5000
+  },
+  "monitoring": {
+    "enabled": false,
+    "endpoint": "https://monitor.sankalpomar.me/api/status",
+    "pollIntervalMs": 30000
+  },
+  "apps": [
+    {
+      "id": "melodious",
+      "name": "Melodious",
+      "subdomain": "melodious",
+      "category": "apps",
+      "description": "Music Player & 3D Spatial Audio",
+      "icon": "/icons/melodious.svg",
+      "gradient": "linear-gradient(145deg, #1e1b4b, #ec4899)",
+      "dockPinned": true
+    },
+    {
+      "id": "nas",
+      "name": "File Server",
+      "subdomain": "nas",
+      "category": "apps",
+      "description": "Personal Cloud & NAS Storage",
+      "icon": "/file_server.png",
+      "gradient": "linear-gradient(145deg, #0c4a6e, #0284c7)",
+      "dockPinned": true
+    },
+    {
+      "id": "paper-boy",
+      "name": "Paper Boy",
+      "subdomain": "paper-boy",
+      "category": "apps",
+      "description": "Ambient Wallpapers & Display",
+      "icon": "/icons/paper-boy.svg",
+      "gradient": "linear-gradient(145deg, #1e1b4b, #4338ca)",
+      "dockPinned": true
+    },
+    {
+      "id": "yt-downloader",
+      "name": "YT Downloader",
+      "subdomain": "yt-downloader",
+      "category": "apps",
+      "description": "Media & Video Downloader",
+      "icon": "/icons/yt-downloader.svg",
+      "gradient": "linear-gradient(145deg, #18181b, #27272a)",
+      "dockPinned": false
+    },
+    {
+      "id": "monitor",
+      "name": "Monitor",
+      "subdomain": "monitor",
+      "category": "apps",
+      "description": "System Telemetry & Health",
+      "icon": "/icons/monitor.svg",
+      "gradient": "linear-gradient(145deg, #064e3b, #0f766e)",
+      "dockPinned": true
+    },
+    {
+      "id": "idea-inbox",
+      "name": "Idea Inbox",
+      "subdomain": "idea-inbox",
+      "category": "apps",
+      "description": "Quick Notes & Captures",
+      "icon": "/icons/idea-inbox.svg",
+      "gradient": "linear-gradient(145deg, #2e1065, #5b21b6)",
+      "dockPinned": false
+    },
+    {
+      "id": "keybinder",
+      "name": "Keybinder",
+      "subdomain": "keybinder",
+      "category": "apps",
+      "description": "Shortcut & Macro Manager",
+      "icon": "/icons/keybinder.svg",
+      "gradient": "linear-gradient(145deg, #0f172a, #334155)",
+      "dockPinned": false
+    },
+    {
+      "id": "quote",
+      "name": "Quote",
+      "subdomain": "quote",
+      "category": "apps",
+      "description": "Daily Quotes & Inspiration",
+      "lucide": "Quote",
+      "gradient": "linear-gradient(145deg, #3b0764, #7e22ce)",
+      "dockPinned": false
+    },
+    {
+      "id": "naas",
+      "name": "NaaS",
+      "subdomain": "naas",
+      "category": "apps",
+      "description": "No-as-a-Service Creative Excuse API",
+      "lucide": "Ban",
+      "gradient": "linear-gradient(145deg, #1e293b, #475569)",
+      "dockPinned": false
+    },
+    {
+      "id": "gotify",
+      "name": "Gotify",
+      "subdomain": "gotify",
+      "category": "docker",
+      "description": "Push Notifications Server",
+      "icon": "/icons/gotify.svg",
+      "gradient": "linear-gradient(145deg, #0c4a6e, #0369a1)",
+      "dockPinned": true
+    },
+    {
+      "id": "uptimekuma",
+      "name": "Uptime Kuma",
+      "subdomain": "uptimekuma",
+      "category": "docker",
+      "description": "Service Uptime & Alerts",
+      "icon": "/icons/uptime-kuma.svg",
+      "gradient": "linear-gradient(145deg, #052e16, #15803d)",
+      "dockPinned": true
+    }
+  ]
+}
