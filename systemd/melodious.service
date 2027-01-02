@@ -9,7 +9,7 @@ Type=simple
 User=sankalp
 Environment="PATH=/home/sankalp/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 WorkingDirectory=/home/sankalp/homelab/apps/melodious
-ExecStart=/usr/bin/zsh start.sh
+ExecStart=/usr/bin/bash start.sh
 
 MemoryHigh=192M
 MemoryMax=256M
