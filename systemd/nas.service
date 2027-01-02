@@ -8,7 +8,7 @@ StartLimitBurst=3
 Type=simple
 User=sankalp
 WorkingDirectory=/home/sankalp/dufs
-ExecStart=/usr/bin/zsh start.sh
+ExecStart=/usr/bin/bash start.sh
 
 MemoryHigh=192M
 MemoryMax=256M
